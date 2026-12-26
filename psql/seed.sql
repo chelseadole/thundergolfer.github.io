@@ -26,16 +26,13 @@ COMMENT ON TYPE credential_kind IS 'Kind of credential earned';
 CREATE TYPE technology_category AS ENUM (
   'database', 'language', 'library', 'messaging', 'infrastructure', 'cloud'
 );
-COMMENT ON TYPE technology_category IS 'Broad grouping for technologies and skills';
+COMMENT ON TYPE technology_category IS 'Broad grouping for skills';
 
 CREATE TYPE talk_format AS ENUM ('lightning', 'full_length');
 COMMENT ON TYPE talk_format IS 'Lightning talk or full-length session';
 
 CREATE TYPE community AS ENUM ('postgres', 'python');
 COMMENT ON TYPE community IS 'Technical community a talk was written for';
-
-CREATE TYPE event_kind AS ENUM ('conference', 'meetup');
-COMMENT ON TYPE event_kind IS 'Conference or recurring meetup group';
 
 CREATE TYPE delivery_mode AS ENUM ('in_person', 'virtual');
 COMMENT ON TYPE delivery_mode IS 'How a presentation was delivered';
@@ -139,7 +136,7 @@ FROM (VALUES
 JOIN employers ON employers.name = v.employer;
 
 -------------------------------------------------------------------------------
--- Skills and technologies
+-- Skills
 -------------------------------------------------------------------------------
 
 CREATE TABLE skills (
@@ -165,52 +162,6 @@ INSERT INTO skills (name, category, specialties) VALUES
   ('Docker',      'infrastructure', '{}'),
   ('GitOps',      'infrastructure', ARRAY['Helm', 'ArgoCD']),
   ('Linux',       'infrastructure', '{}');
-
-CREATE TABLE technologies (
-  technology_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  name          text NOT NULL UNIQUE,
-  category      technology_category NOT NULL
-);
-COMMENT ON TABLE technologies IS 'Technologies named in the resume''s per-employer "Technologies:" lines';
-
-CREATE TABLE employer_technologies (
-  employer_id   integer NOT NULL REFERENCES employers,
-  technology_id integer NOT NULL REFERENCES technologies,
-  PRIMARY KEY (employer_id, technology_id)
-);
-CREATE INDEX employer_technologies_technology_id_idx ON employer_technologies (technology_id);
-COMMENT ON TABLE employer_technologies IS 'Which technologies were used at which employer';
-
-INSERT INTO technologies (name, category) VALUES
-  ('PostgreSQL', 'database'), ('PgBouncer', 'database'), ('Patroni', 'database'), ('Citus', 'database'),
-  ('SQL Server', 'database'), ('DynamoDB', 'database'), ('Redis', 'database'), ('Elasticsearch', 'database'),
-  ('Python', 'language'), ('Golang', 'language'), ('JavaScript', 'language'), ('Node.js', 'language'),
-  ('Django', 'library'), ('pandas', 'library'), ('NumPy', 'library'),
-  ('Apache Kafka', 'messaging'), ('RabbitMQ', 'messaging'),
-  ('Kubernetes', 'infrastructure'), ('Docker', 'infrastructure'), ('Terraform', 'infrastructure'),
-  ('Helm', 'infrastructure'), ('ArgoCD', 'infrastructure'), ('Linux', 'infrastructure'),
-  ('AWS', 'cloud'), ('GCP', 'cloud');
-
--- resume.pdf "Technologies:" lines. "GitOps (Helm, ArgoCD)", "JavaScript/Node.js" and
--- "Pandas/NumPy" are split into their parts; PGBouncer is spelled PgBouncer.
-INSERT INTO employer_technologies (employer_id, technology_id)
-SELECT employer_id, technology_id
-FROM (VALUES
-  ('Citadel', 'PostgreSQL'), ('Citadel', 'Kubernetes'), ('Citadel', 'SQL Server'), ('Citadel', 'GCP'),
-  ('Citadel', 'Helm'), ('Citadel', 'ArgoCD'), ('Citadel', 'Python'), ('Citadel', 'Terraform'), ('Citadel', 'Linux'),
-  ('Brex', 'PostgreSQL'), ('Brex', 'DynamoDB'), ('Brex', 'Redis'), ('Brex', 'Golang'), ('Brex', 'Terraform'),
-  ('Brex', 'PgBouncer'), ('Brex', 'Kubernetes'), ('Brex', 'AWS'), ('Brex', 'Linux'),
-  ('Coffee Meets Bagel', 'PostgreSQL'), ('Coffee Meets Bagel', 'PgBouncer'), ('Coffee Meets Bagel', 'Patroni'),
-  ('Coffee Meets Bagel', 'Citus'), ('Coffee Meets Bagel', 'Python'), ('Coffee Meets Bagel', 'Apache Kafka'),
-  ('Coffee Meets Bagel', 'Elasticsearch'), ('Coffee Meets Bagel', 'AWS'), ('Coffee Meets Bagel', 'Django'),
-  ('Coffee Meets Bagel', 'RabbitMQ'), ('Coffee Meets Bagel', 'Kubernetes'), ('Coffee Meets Bagel', 'Redis'),
-  ('Coffee Meets Bagel', 'Docker'), ('Coffee Meets Bagel', 'Linux'),
-  ('Zonar Systems', 'Python'), ('Zonar Systems', 'Golang'), ('Zonar Systems', 'JavaScript'),
-  ('Zonar Systems', 'Node.js'), ('Zonar Systems', 'Kubernetes'), ('Zonar Systems', 'PostgreSQL'),
-  ('Zonar Systems', 'GCP'), ('Zonar Systems', 'pandas'), ('Zonar Systems', 'NumPy')
-) AS v (employer, technology)
-JOIN employers ON employers.name = v.employer
-JOIN technologies ON technologies.name = v.technology;
 
 -------------------------------------------------------------------------------
 -- Education
@@ -277,28 +228,13 @@ INSERT INTO talks (title, format, duration_minutes, community, abstract, slides_
    'https://docs.google.com/presentation/d/19L_c3foNlxgR5tX_43dDIf_HnCEJtZ8n9B-LrUK-T0g/edit?usp=sharing');
 
 -------------------------------------------------------------------------------
--- Events and presentations
+-- Presentations
 -------------------------------------------------------------------------------
-
-CREATE TABLE events (
-  event_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  name     text NOT NULL UNIQUE,
-  kind     event_kind NOT NULL
-);
-COMMENT ON TABLE events IS 'Conferences and meetup groups, named as on the Public Speaking page';
-
-INSERT INTO events (name, kind) VALUES
-  ('PGConf NYC', 'conference'), ('PGConf EU', 'conference'), ('SoCal Linux Expo', 'conference'),
-  ('Nordic PGDay', 'conference'), ('PGDay Paris', 'conference'), ('CitusCon', 'conference'),
-  ('PASS Data Summit', 'conference'), ('PGDay Chicago', 'conference'),
-  ('PyLadies International Women''s Day', 'conference'),
-  ('Seattle PUG', 'meetup'), ('NYC PUG', 'meetup'), ('ThaiPy Bangkok', 'meetup'),
-  ('Puget Sound Programming Python', 'meetup');
 
 CREATE TABLE presentations (
   presentation_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   talk_id         integer NOT NULL REFERENCES talks,
-  event_id        integer NOT NULL REFERENCES events,
+  event           text NOT NULL,
   year            smallint NOT NULL,
   presented_on    date,
   delivery        delivery_mode,
@@ -306,11 +242,12 @@ CREATE TABLE presentations (
   session_url     url,
   slides_url      url,
   video_url       url,
-  CONSTRAINT presentations_once_per_event_year UNIQUE (talk_id, event_id, year),
+  CONSTRAINT presentations_once_per_event_year UNIQUE (talk_id, event, year),
   CONSTRAINT presentations_date_in_year CHECK (presented_on IS NULL OR extract(year FROM presented_on) = year)
 );
-CREATE INDEX presentations_event_id_idx ON presentations (event_id);
+CREATE INDEX presentations_talk_id_idx ON presentations (talk_id);
 COMMENT ON TABLE presentations IS 'Each time a talk was given';
+COMMENT ON COLUMN presentations.event IS 'Conference or meetup, named as on the Public Speaking page';
 COMMENT ON COLUMN presentations.presented_on IS 'Date given, when the venue states it';
 COMMENT ON COLUMN presentations.delivery IS 'NULL when not stated by the venue';
 COMMENT ON COLUMN presentations.listed_title IS 'Title as the venue listed it, when different from talks.title';
@@ -318,8 +255,8 @@ COMMENT ON COLUMN presentations.video_url IS 'Recording of this appearance';
 
 -- Year and event from pages/work/speaking.html (Seattle PUG corrected to 2024 from the
 -- meetup page). Dates, listed titles and links from each venue's own page, cited per row.
-INSERT INTO presentations (talk_id, event_id, year, presented_on, delivery, listed_title, session_url, slides_url, video_url)
-SELECT talk_id, event_id, v.year, v.presented_on::date, v.delivery::delivery_mode, v.listed_title,
+INSERT INTO presentations (talk_id, event, year, presented_on, delivery, listed_title, session_url, slides_url, video_url)
+SELECT talk_id, v.event, v.year, v.presented_on::date, v.delivery::delivery_mode, v.listed_title,
        v.session_url, v.slides_url, v.video_url
 FROM (VALUES
   ('Postgres Platform ''Best Practices'' for the Modern DBA', 'PGConf NYC', 2024, '2024-10-01', 'in_person',
@@ -398,34 +335,7 @@ FROM (VALUES
    NULL, NULL, NULL,
    'https://www.youtube.com/watch?v=1cUzGpzNRms')
 ) AS v (talk, event, year, presented_on, delivery, listed_title, session_url, slides_url, video_url)
-JOIN talks ON talks.title = v.talk
-JOIN events ON events.name = v.event;
-
--------------------------------------------------------------------------------
--- Community
--------------------------------------------------------------------------------
-
-CREATE TABLE community_roles (
-  community_role_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  organization      text NOT NULL,
-  former_name       text,
-  role              text NOT NULL,
-  started_year      smallint NOT NULL,
-  ended_year        smallint,
-  description       text NOT NULL,
-  website_url       url,
-  CONSTRAINT community_roles_years CHECK (ended_year IS NULL OR ended_year >= started_year)
-);
-COMMENT ON TABLE community_roles IS 'Organizing and volunteer roles in the Postgres community';
-COMMENT ON COLUMN community_roles.ended_year IS 'NULL means ongoing';
-
-INSERT INTO community_roles (organization, former_name, role, started_year, ended_year, description, website_url) VALUES
-  ('Postgres Summit US', 'PGConf NYC', 'Organizer', 2024, NULL,                       -- resume.pdf, about.md, Chelsea
-   'One of four primary organizers of the PostgresUS Foundation''s largest annual conference. Responsible for talk selection, program/schedule management, volunteer coordination, and more.',
-   'https://2026.postgressummit.us/'),
-  ('PostgresUS Foundation', NULL, 'Chair (Diversity Committee)', 2023, 2025,          -- resume.pdf
-   'Responsible for allocation and management of $20K annual funding with the goal of supporting PostgreSQL community members from underrepresented backgrounds.',
-   'https://postgresql.us/');
+JOIN talks ON talks.title = v.talk;
 
 CREATE TABLE podcast_episodes (
   podcast_episode_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -459,30 +369,12 @@ WHERE upper_inf(p.tenure);
 COMMENT ON VIEW current_position IS 'The position whose tenure has no end';
 
 CREATE VIEW recorded_talks AS
-SELECT t.title, e.name AS event, p.year, p.video_url
+SELECT t.title, p.event, p.year, p.video_url
 FROM presentations p
 JOIN talks t USING (talk_id)
-JOIN events e USING (event_id)
 WHERE p.video_url IS NOT NULL
 ORDER BY p.year, p.presented_on NULLS LAST, t.title;
 COMMENT ON VIEW recorded_talks IS 'Presentations with a video recording';
-
-CREATE TABLE example_queries (
-  example_query_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  description      text NOT NULL,
-  query            text NOT NULL
-);
-COMMENT ON TABLE example_queries IS 'Queries worth trying';
-
-INSERT INTO example_queries (description, query) VALUES
-  ('Current role', 'SELECT * FROM current_position;'),
-  ('Career, oldest first', 'SELECT e.name AS employer, p.title, p.tenure FROM positions p JOIN employers e USING (employer_id) ORDER BY lower(p.tenure);'),
-  ('Where I worked on a given day', 'SELECT e.name, p.title FROM positions p JOIN employers e USING (employer_id) WHERE p.tenure @> date ''2023-01-01'';'),
-  ('Time at each employer', 'SELECT e.name, r AS tenure, age(coalesce(upper(r), current_date), lower(r)) AS duration FROM (SELECT employer_id, range_merge(range_agg(tenure)) AS r FROM positions GROUP BY employer_id) s JOIN employers e USING (employer_id) ORDER BY lower(r);'),
-  ('Talks I''ve given, with recordings', 'SELECT * FROM recorded_talks;'),
-  ('Presentations per year', 'SELECT year, count(*) FROM presentations GROUP BY year ORDER BY year;'),
-  ('Every venue a talk was given at', 'SELECT t.title, string_agg(e.name || '' '' || p.year, '', '' ORDER BY p.year, p.presented_on NULLS LAST) AS given_at FROM talks t JOIN presentations p USING (talk_id) JOIN events e USING (event_id) GROUP BY t.title ORDER BY t.title;'),
-  ('Technologies used at each employer', 'SELECT e.name, array_agg(t.name ORDER BY t.name) AS technologies FROM employer_technologies et JOIN employers e USING (employer_id) JOIN technologies t USING (technology_id) GROUP BY e.name;');
 
 -------------------------------------------------------------------------------
 -- Privileges and statistics
