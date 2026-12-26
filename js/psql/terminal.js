@@ -174,7 +174,14 @@ function newSession() {
   psql.popt.termColumns = termColumns();
   write(psql.banner(), 'out');
   histIndex = psql.history.length;
-  showPrompt();
+  // Optional query to run on start, typed at the prompt like any other input.
+  const preload = body.dataset.preload;
+  if (preload) {
+    echo(psql.prompt(), preload);
+    run(preload);
+  } else {
+    showPrompt();
+  }
 }
 
 function exited() {

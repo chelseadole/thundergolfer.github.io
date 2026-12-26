@@ -1,0 +1,10 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless:'new'});
+const p = await b.newPage(); await p.setViewport({width: Number(process.argv[2] || 1100), height:1000});
+const errs=[]; p.on('pageerror',e=>errs.push(e.message));
+await p.goto('http://localhost:4000/',{waitUntil:'networkidle2',timeout:120000});
+await p.waitForFunction(()=>document.getElementById('output').innerText.includes('RECORD 1') || document.getElementById('output').innerText.includes('ERROR'),{timeout:120000});
+await new Promise(r=>setTimeout(r,500));
+console.log(await p.$eval('#output',e=>e.innerText));
+console.log('errors:', errs.join('|')||'none');
+await p.screenshot({path:'/tmp/preload.png'}); await b.close();
