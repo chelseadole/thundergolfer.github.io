@@ -29,9 +29,6 @@ COMMENT ON TYPE talk_format IS 'Lightning talk or full-length session';
 CREATE TYPE community AS ENUM ('postgres', 'python');
 COMMENT ON TYPE community IS 'Technical community a talk was written for';
 
-CREATE TYPE delivery_mode AS ENUM ('in_person', 'virtual');
-COMMENT ON TYPE delivery_mode IS 'How a presentation was delivered';
-
 -------------------------------------------------------------------------------
 -- Profile
 -------------------------------------------------------------------------------
@@ -161,148 +158,59 @@ CREATE TABLE talks (
   duration_minutes smallint NOT NULL CHECK (duration_minutes > 0),
   community        community NOT NULL,
   abstract         text NOT NULL,
-  slides_url       url
+  presented_at     text[] NOT NULL,
+  slides_url       url,
+  video_url        url
 );
-COMMENT ON TABLE talks IS 'Talks, once each; see presentations for every time one was given';
+COMMENT ON TABLE talks IS 'Talks given at conferences and meetups';
 COMMENT ON COLUMN talks.title IS 'Title as on the Public Speaking page';
-COMMENT ON COLUMN talks.slides_url IS 'Slide deck shared for the talk as a whole (venue copies are in presentations)';
+COMMENT ON COLUMN talks.presented_at IS 'Events where the talk was given, as on the Public Speaking page';
+COMMENT ON COLUMN talks.slides_url IS 'Slide deck';
+COMMENT ON COLUMN talks.video_url IS 'A recording of the talk';
 
--- pages/work/speaking.html, verbatim abstracts. Slides decks from the speaking page and resume.pdf.
-INSERT INTO talks (title, format, duration_minutes, community, abstract, slides_url) VALUES
+-- pages/work/speaking.html: abstracts verbatim, presented_at as listed (Seattle PUG confirmed 2024 by
+-- the meetup page). Slides from the speaking page and resume.pdf; videos from the resume and venues.
+INSERT INTO talks (title, format, duration_minutes, community, abstract, presented_at, slides_url, video_url) VALUES
   ('Postgres Platform ''Best Practices'' for the Modern DBA', 'full_length', 50, 'postgres',
    'A 50-minute talk about Postgres "fleet management" best practices, based on my experience building infra platforms across organizations with varying size, scale, and maturity.',
-   NULL),
+   ARRAY['PGConf NYC 2024', 'PGConf EU 2024'],
+   NULL,
+   'https://www.youtube.com/watch?v=R8RBkx-ysqg'),
   ('Breaking Up with Massive Tables via Partitioning', 'full_length', 50, 'postgres',
    'A 50-minute talk about how to partition live, production-critical PostgreSQL tables while minimizing downtime.',
-   NULL),
+   ARRAY['PGConf NYC 2023', 'PGConf EU 2023', 'Seattle PUG 2024', 'NYC PUG 2026'],
+   NULL,
+   'https://www.youtube.com/watch?v=TafwSuLNxe8'),
   ('Postgres Table Bloat: Managing Your Tuple Graveyard', 'full_length', 50, 'postgres',
    'A 50-minute Postgres internals talk covering MVCC, table bloat, and bloat management methods.',
-   'https://docs.google.com/presentation/d/1N8kxPNVYLVzBaInf4lUo-DSrt8FDbctHGN8s62_T6SE/edit?usp=sharing'),
+   ARRAY['SoCal Linux Expo 2023', 'Nordic PGDay 2023', 'PGDay Paris 2023', 'CitusCon 2023 (Online)', 'PASS Data Summit 2023', 'PGDay Chicago 2025'],
+   'https://docs.google.com/presentation/d/1N8kxPNVYLVzBaInf4lUo-DSrt8FDbctHGN8s62_T6SE/edit?usp=sharing',
+   'https://www.youtube.com/watch?v=gAgbzvGT6ck'),
   ('Dreaming of Databases', 'full_length', 25, 'python',
    'A 25-minute talk covering database history and models, and how to make educated decisions regarding database choice.',
-   'https://docs.google.com/presentation/d/1xfPppxoLQMLtfKYU_vEm7SixLSx55sTy2lzBCAX_n5U/edit?usp=sharing'),
+   ARRAY['ThaiPy Bangkok 2020'],
+   'https://docs.google.com/presentation/d/1xfPppxoLQMLtfKYU_vEm7SixLSx55sTy2lzBCAX_n5U/edit?usp=sharing',
+   NULL),
   ('Going Serverless: App Engine & Cloud Functions Scaled Down', 'full_length', 30, 'python',
    'A 30-minute talk covering definitions/use cases of serverless computing, and a live deployment of a Python app with Google Cloud App Engine and Cloud Functions using the gcloud SDK.',
+   ARRAY['Puget Sound Programming Python 2019'],
+   NULL,
    NULL),
   ('Configuring Postgres for Modern Hardware', 'lightning', 5, 'postgres',
    'A 5-minute lightning talk covering Postgres configurations to tune for performance optimization when utilizing SSD or NVMe drives.',
-   'https://docs.google.com/presentation/d/1dzylrJCd0hApqJZPN8bEbgY2CX0PU8Mx133_cqEBnNU/edit?usp=sharing'),
+   ARRAY['PGConf EU 2022'],
+   'https://docs.google.com/presentation/d/1dzylrJCd0hApqJZPN8bEbgY2CX0PU8Mx133_cqEBnNU/edit?usp=sharing',
+   NULL),
   ('Understanding Python Memory Management', 'lightning', 10, 'python',
    'A 10-minute lightning talk about CPython''s internal memory management.',
-   'https://docs.google.com/presentation/d/1parPmyBCMtkcPpDMfyuENnbjGTOJZDGUYatoCw4Uf4E/edit?usp=sharing'),
+   ARRAY['PyLadies International Women''s Day 2021 (Online)'],
+   'https://docs.google.com/presentation/d/1parPmyBCMtkcPpDMfyuENnbjGTOJZDGUYatoCw4Uf4E/edit?usp=sharing',
+   'https://www.youtube.com/watch?v=2OU-vhb5-7M'),
   ('pip install that-idea-you-have', 'lightning', 10, 'python',
    '10-minute lightning talk covering how to write and publish a PyPI package, featuring the live publication of a package via the PyPI CLI.',
-   'https://docs.google.com/presentation/d/19L_c3foNlxgR5tX_43dDIf_HnCEJtZ8n9B-LrUK-T0g/edit?usp=sharing');
-
--------------------------------------------------------------------------------
--- Presentations
--------------------------------------------------------------------------------
-
-CREATE TABLE presentations (
-  presentation_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  talk_id         integer NOT NULL REFERENCES talks,
-  event           text NOT NULL,
-  year            smallint NOT NULL,
-  presented_on    date,
-  delivery        delivery_mode,
-  listed_title    text,
-  session_url     url,
-  slides_url      url,
-  video_url       url,
-  CONSTRAINT presentations_once_per_event_year UNIQUE (talk_id, event, year),
-  CONSTRAINT presentations_date_in_year CHECK (presented_on IS NULL OR extract(year FROM presented_on) = year)
-);
-CREATE INDEX presentations_talk_id_idx ON presentations (talk_id);
-COMMENT ON TABLE presentations IS 'Each time a talk was given';
-COMMENT ON COLUMN presentations.event IS 'Conference or meetup, named as on the Public Speaking page';
-COMMENT ON COLUMN presentations.presented_on IS 'Date given, when the venue states it';
-COMMENT ON COLUMN presentations.delivery IS 'NULL when not stated by the venue';
-COMMENT ON COLUMN presentations.listed_title IS 'Title as the venue listed it, when different from talks.title';
-COMMENT ON COLUMN presentations.video_url IS 'Recording of this appearance';
-
--- Year and event from pages/work/speaking.html (Seattle PUG corrected to 2024 from the
--- meetup page). Dates, listed titles and links from each venue's own page, cited per row.
-INSERT INTO presentations (talk_id, event, year, presented_on, delivery, listed_title, session_url, slides_url, video_url)
-SELECT talk_id, v.event, v.year, v.presented_on::date, v.delivery::delivery_mode, v.listed_title,
-       v.session_url, v.slides_url, v.video_url
-FROM (VALUES
-  ('Postgres Platform ''Best Practices'' for the Modern DBA', 'PGConf NYC', 2024, '2024-10-01', 'in_person',
-   'Postgres Platform "Best Practices" for the Modern DBA',
-   'https://postgresql.us/events/pgconfnyc2024/schedule/session/1789-postgres-platform-best-practices-for-the-modern-dba/',
-   'https://postgresql.us/events/pgconfnyc2024/sessions/session/1789/slides/171/Postgres%20Platform%20_Best%20Practices_%20for%20the%20Modern%20DBA.pdf',
-   NULL),
-  ('Postgres Platform ''Best Practices'' for the Modern DBA', 'PGConf EU', 2024, '2024-10-25', 'in_person',
-   'Postgres Platform "Best Practices" for the Modern DBA',
-   'https://www.postgresql.eu/events/pgconfeu2024/schedule/session/5617-postgres-platform-best-practices-for-the-modern-dba/',
-   NULL,
-   'https://www.youtube.com/watch?v=R8RBkx-ysqg'),
-  ('Breaking Up with Massive Tables via Partitioning', 'PGConf NYC', 2023, '2023-10-04', 'in_person',
-   'It''s Not You, It''s Me: Breaking Up with Massive Tables via Partitioning',
-   'https://postgresql.us/events/pgconfnyc2023/schedule/session/1309-its-not-you-its-me-breaking-up-with-massive-tables-via-partitioning/',
-   'https://postgresql.us/events/pgconfnyc2023/sessions/session/1309/slides/221/Breaking%20Up%20Tables%20with%20Partitioning.pdf',
-   NULL),
-  ('Breaking Up with Massive Tables via Partitioning', 'PGConf EU', 2023, '2023-12-14', 'in_person',
-   'It''s Not You, It''s Me: Breaking Up with Massive Tables via Partitioning',
-   'https://www.postgresql.eu/events/pgconfeu2023/schedule/session/4699-its-not-you-its-me-breaking-up-with-massive-tables-via-partitioning/',
-   'https://www.postgresql.eu/events/pgconfeu2023/sessions/session/4699/slides/438/Breaking%20Up%20Massive%20Tables%20with%20Partitioning.pdf',
-   'https://www.youtube.com/watch?v=TafwSuLNxe8'),
-  ('Breaking Up with Massive Tables via Partitioning', 'Seattle PUG', 2024, '2024-01-18', 'in_person',
-   'It''s Not You, It''s Me: "Breaking Up" With Massive Tables via Partitioning',
-   'https://www.meetup.com/seattle-postgres/events/297695645/',
-   NULL,
-   'https://www.youtube.com/watch?v=Lu4QqqaL3ww'),
-  ('Breaking Up with Massive Tables via Partitioning', 'NYC PUG', 2026, '2026-01-14', 'in_person',
-   NULL,
-   'https://www.meetup.com/postgres-nyc/events/312276206/',
-   NULL, NULL),
-  ('Postgres Table Bloat: Managing Your Tuple Graveyard', 'SoCal Linux Expo', 2023, '2023-03-10', 'in_person',
-   'Managing Your Tuple Graveyard',
-   'https://www.socallinuxexpo.org/scale/20x/presentations/managing-your-tuple-graveyard',
-   'https://www.socallinuxexpo.org/scale/20x/_assets/www.socallinuxexpo.org/sites/default/files/presentations/Managing%20Your%20Tuple%20Graveyard%20-%20Chelsea%20Dole.pdf',
-   'https://www.youtube.com/watch?v=w2YjfY0I3-M'),
-  ('Postgres Table Bloat: Managing Your Tuple Graveyard', 'Nordic PGDay', 2023, '2023-03-21', 'in_person',
-   'Managing Your Tuple Graveyard',
-   'https://www.postgresql.eu/events/nordicpgday2023/schedule/session/4309-managing-your-tuple-graveyard/',
-   'https://www.postgresql.eu/events/nordicpgday2023/sessions/session/4309/slides/366/Managing%20Your%20Tuple%20Graveyard.pdf',
-   NULL),
-  ('Postgres Table Bloat: Managing Your Tuple Graveyard', 'PGDay Paris', 2023, '2023-03-23', 'in_person',
-   'Managing Your Tuple Graveyard',
-   'https://www.postgresql.eu/events/pgdayparis2023/schedule/session/4310-managing-your-tuple-graveyard/',
-   NULL,
-   'https://www.youtube.com/watch?v=aW94NwTACBM'),
-  ('Postgres Table Bloat: Managing Your Tuple Graveyard', 'CitusCon', 2023, NULL, 'virtual',  -- on-demand session
-   'Understanding & Managing Postgres Table Bloat',
-   'https://www.citusdata.com/cituscon/2023/schedule/#od-session-dole',
-   NULL,
-   'https://www.youtube.com/watch?v=gAgbzvGT6ck'),
-  ('Postgres Table Bloat: Managing Your Tuple Graveyard', 'PASS Data Summit', 2023, NULL, 'in_person',
-   'Postgres at Scale: Vacuum, MVCC & Table Bloat',
-   'https://passdatacommunitysummit.com/video-library/postgres-at-scale-vacuum-mvcc-table-bloat/',
-   NULL,
-   'https://www.youtube.com/watch?v=svQeE2duUs4'),  -- embedded on the session page
-  ('Postgres Table Bloat: Managing Your Tuple Graveyard', 'PGDay Chicago', 2025, '2025-04-25', 'in_person',
-   'Table Bloat: Managing Your Tuple Graveyard',
-   'https://postgresql.us/events/pgdaychicago2025/schedule/session/1890-table-bloat-managing-your-tuple-graveyard/',
-   'https://postgresql.us/events/pgdaychicago2025/sessions/session/1890/slides/187/Postgres%20at%20Scale_%20Vacuum%2C%20MVCC%20%26%20Table%20Bloat%20(2).pdf',
-   NULL),
-  ('Dreaming of Databases', 'ThaiPy Bangkok', 2020, '2020-01-09', 'in_person',
-   NULL,
-   'https://www.meetup.com/only_devs_bangkok/events/266230262/',
-   NULL, NULL),
-  ('Going Serverless: App Engine & Cloud Functions Scaled Down', 'Puget Sound Programming Python', 2019, NULL, NULL,
-   NULL, NULL, NULL, NULL),  -- no slides or recording exist
-  ('Configuring Postgres for Modern Hardware', 'PGConf EU', 2022, NULL, NULL,
-   NULL, NULL, NULL, NULL),  -- lightning talks were submitted on site; the venue lists none individually
-  ('Understanding Python Memory Management', 'PyLadies International Women''s Day', 2021, '2021-03-08', 'virtual',
-   NULL,
-   'https://web.archive.org/web/20210309044152/https://iwd.pyladies.com/',
-   NULL,
-   'https://www.youtube.com/watch?v=2OU-vhb5-7M'),
-  ('pip install that-idea-you-have', 'Puget Sound Programming Python', 2018, '2018-01-10', 'in_person',  -- date from the video description
-   NULL, NULL, NULL,
-   'https://www.youtube.com/watch?v=1cUzGpzNRms')
-) AS v (talk, event, year, presented_on, delivery, listed_title, session_url, slides_url, video_url)
-JOIN talks ON talks.title = v.talk;
+   ARRAY['Puget Sound Programming Python 2018'],
+   'https://docs.google.com/presentation/d/19L_c3foNlxgR5tX_43dDIf_HnCEJtZ8n9B-LrUK-T0g/edit?usp=sharing',
+   'https://www.youtube.com/watch?v=1cUzGpzNRms');
 
 CREATE TABLE podcast_episodes (
   podcast_episode_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -336,12 +244,11 @@ WHERE upper_inf(p.tenure);
 COMMENT ON VIEW current_position IS 'The position whose tenure has no end';
 
 CREATE VIEW recorded_talks AS
-SELECT t.title, p.event, p.year, p.video_url
-FROM presentations p
-JOIN talks t USING (talk_id)
-WHERE p.video_url IS NOT NULL
-ORDER BY p.year, p.presented_on NULLS LAST, t.title;
-COMMENT ON VIEW recorded_talks IS 'Presentations with a video recording';
+SELECT title, presented_at, video_url
+FROM talks
+WHERE video_url IS NOT NULL
+ORDER BY talk_id;
+COMMENT ON VIEW recorded_talks IS 'Talks with a video recording';
 
 -------------------------------------------------------------------------------
 -- Privileges and statistics
