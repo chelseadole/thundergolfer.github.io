@@ -76,14 +76,6 @@ COMMENT ON COLUMN positions.start_date IS 'Month precision (first of the month),
 COMMENT ON COLUMN positions.end_date IS 'Month precision; NULL means current';
 COMMENT ON COLUMN positions.location IS 'As on the resume';
 
-CREATE TABLE highlights (
-  highlight_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  employer_id  integer NOT NULL REFERENCES employers,
-  body         text NOT NULL
-);
-CREATE INDEX highlights_employer_id_idx ON highlights (employer_id);
-COMMENT ON TABLE highlights IS 'Resume bullet points (they apply to all positions at an employer)';
-
 INSERT INTO employers (name, description, website_url) VALUES
   ('Zonar Systems', 'Fleet management and telematics for commercial vehicles', 'https://www.zonarsystems.com'),
   ('Coffee Meets Bagel', 'Online dating app', 'https://coffeemeetsbagel.com'),
@@ -106,22 +98,6 @@ FROM (VALUES
 JOIN employers ON employers.name = v.employer
 ORDER BY v.start_date::date;
 
--- resume.pdf, verbatim.
-INSERT INTO highlights (employer_id, body)
-SELECT employer_id, v.body
-FROM (VALUES
-  ('Citadel', 'Building database infrastructure, providing organization-level guidance about best practices, and optimizing performance for all teams at Citadel.'),
-  ('Brex', 'Optimized read/write performance for PostgreSQL and Redis through query optimization, schema redesign, hash/range partitioning, configuration tuning, automation, and more.'),
-  ('Brex', 'Contributed to planning & execution of widespread infrastructure cost saving initiatives resulting in 30% and 50% reduction in AWS RDS spend across production and staging respectively.'),
-  ('Brex', 'Reduced a 7TB PostgreSQL database to 800GB through schema redesign and range partitioning with <100ms downtime, resulting in $38K/year savings and 60% drop in read latency.'),
-  ('Brex', 'Pitched, architected, and delivered "DB Metadata Service", a DynamoDB/Golang-backed gRPC service enabling realtime software/hardware upgrades without impact on metrics or dependencies.'),
-  ('Coffee Meets Bagel', 'Architected and built distributed systems to support ML models and business-critical data warehouses'),
-  ('Coffee Meets Bagel', 'Designed and fully implemented an event-based feature engineering system providing real-time features to machine learning models. Resulted in an 85% reduction in feature calculation time and estimated 75%+ reduction in engineering time needed to author features.'),
-  ('Coffee Meets Bagel', 'Led project to shard a business-critical 3TB Postgres table with ~4B writes/day using Citus. Built multiple POC sharding options, performed stress testing, and estimated costs.'),
-  ('Coffee Meets Bagel', 'Planned & implemented a company-wide migration from RabbitMQ/Kinesis to Apache Kafka.'),
-  ('Zonar Systems', 'Built backend applications to support a data analysis web platform, including components of a Python data analysis API, a Golang event logging API, and a Dataflow pipeline.')
-) AS v (employer, body)
-JOIN employers ON employers.name = v.employer;
 
 -------------------------------------------------------------------------------
 -- Education
@@ -212,7 +188,7 @@ INSERT INTO talks (title, format, duration_minutes, community, abstract, present
 
 CREATE TABLE podcast_episodes (
   podcast_episode_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  show               text NOT NULL,
+  podcast            text NOT NULL,
   episode_number     smallint,
   title              text NOT NULL,
   aired_on           date NOT NULL,
@@ -222,7 +198,7 @@ CREATE TABLE podcast_episodes (
 );
 COMMENT ON TABLE podcast_episodes IS 'Podcast episodes appeared on as a guest';
 
-INSERT INTO podcast_episodes (show, episode_number, title, aired_on, hosts, co_guests, url) VALUES
+INSERT INTO podcast_episodes (podcast, episode_number, title, aired_on, hosts, co_guests, url) VALUES
   ('Talking Postgres with Claire Giordano', 6,  -- formerly "Path To Citus Con"
    'You''re probably already using Postgres: What you need to know with Chelsea Dole & Floor Drees',
    '2023-08-11', ARRAY['Claire Giordano', 'Pino de Candia'], ARRAY['Floor Drees'],
