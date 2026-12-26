@@ -5,8 +5,6 @@ tags: home
 
 # Chelsea Dole
 
-### Database Engineer, Public Speaker, Book Lover.
-
 [comment]: <> ([**See latest blog posts →**]&#40;{{ site.baseurl }}/blog&#41;)
 
 <style type="text/css">
@@ -14,11 +12,6 @@ tags: home
     font-family: "Homemade Apple";
     text-align: center;
     padding-top: 1rem;
-    color: #DF314D;
-  }
-  h3 {
-    text-align: center;
-    padding: 1rem 0 0;
     color: #DF314D;
   }
 </style>
