@@ -386,7 +386,7 @@ FROM (VALUES
    'https://www.meetup.com/only_devs_bangkok/events/266230262/',
    NULL, NULL),
   ('Going Serverless: App Engine & Cloud Functions Scaled Down', 'Puget Sound Programming Python', 2019, NULL, NULL,
-   NULL, NULL, NULL, NULL),  -- no venue page found
+   NULL, NULL, NULL, NULL),  -- no slides or recording exist
   ('Configuring Postgres for Modern Hardware', 'PGConf EU', 2022, NULL, NULL,
    NULL, NULL, NULL, NULL),  -- lightning talks were submitted on site; the venue lists none individually
   ('Understanding Python Memory Management', 'PyLadies International Women''s Day', 2021, '2021-03-08', 'virtual',
