@@ -22,6 +22,11 @@
   line-height: 1.5;
   margin: 1.5rem 0 1rem;
   text-align: left;
+  /* Wider than the page's text column (45rem) so \dt+ fits; centered, never wider than the viewport. */
+  width: min(60rem, calc(100vw - 2rem));
+  position: relative;
+  left: 50%;
+  transform: translateX(-50%);
 }
 .psql-titlebar {
   display: flex; align-items: center; justify-content: space-between;
