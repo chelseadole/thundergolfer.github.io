@@ -199,7 +199,7 @@ COMMENT ON TABLE podcast_episodes IS 'Podcast episodes appeared on as a guest';
 
 INSERT INTO podcast_episodes (podcast, episode_number, title, aired_on, hosts, co_guests, url) VALUES
   ('Talking Postgres with Claire Giordano', 6,  -- formerly "Path To Citus Con"
-   'You''re probably already using Postgres: What you need to know with Chelsea Dole & Floor Drees',
+   'You''re probably already using Postgres: What you need to know',
    '2023-08-11', ARRAY['Claire Giordano', 'Pino de Candia'], ARRAY['Floor Drees'],
    'https://talkingpostgres.com/episodes/youre-probably-already-using-postgres-what-you-need-to-know-with-chelsea-dole-floor-drees'),
   ('Postgres FM', 82, 'Bloat', '2024-01-26', ARRAY['Michael Christofides'], '{}',
