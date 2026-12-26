@@ -196,6 +196,8 @@ function newSession() {
   // Not psql: when the wrapped format is used, break at word boundaries without
   // psql's "." wrap markers. (Only the start-up query asks for wrapped.)
   psql.popt.wordWrap = true;
+  // Phones: like a ~/.psqlrc with \\x auto, so wide results switch to records.
+  if (isPhone) psql.popt.expanded = 'auto';
   write(psql.banner(), 'out');
   histIndex = psql.history.length;
   // Optional query to run on start, typed at the prompt like any other input.
@@ -224,28 +226,43 @@ function run(line) {
   });
 }
 
+const isPhone = matchMedia('(max-width: 40em), (pointer: coarse)').matches;
+
+function cancelOrClear() {
+  if (psql.busy) { psql.interrupt(); return; }
+  echo(promptEl.textContent, input.value + '^C');
+  input.value = '';
+  psql.interrupt().then(showPrompt);
+}
+
+function historyUp() {
+  const h = psql.history;
+  if (!h.length) return;
+  histIndex = Math.max(0, histIndex - 1);
+  input.value = h[histIndex].replace(/\n/g, ' ');
+}
+
+function historyDown() {
+  const h = psql.history;
+  if (!h.length) return;
+  histIndex = Math.min(h.length, histIndex + 1);
+  input.value = histIndex < h.length ? h[histIndex].replace(/\n/g, ' ') : '';
+}
+
+function submitLine(line) {
+  input.value = '';
+  echo(promptEl.textContent, line);
+  run(line);
+}
+
 function onKey(e) {
   if (!psql) {
     if (e.key === 'Enter' && client) { e.preventDefault(); output.textContent = ''; newSession(); }
     return;
   }
   if (e.key === 'Tab') { e.preventDefault(); complete(); return; }
-  if (e.key === 'Enter') {
-    e.preventDefault();
-    const line = input.value;
-    input.value = '';
-    echo(promptEl.textContent, line);
-    run(line);
-    return;
-  }
-  if (e.key === 'c' && e.ctrlKey && !window.getSelection().toString()) {
-    e.preventDefault();
-    if (psql.busy) { psql.interrupt(); return; }
-    echo(promptEl.textContent, input.value + '^C');
-    input.value = '';
-    psql.interrupt().then(showPrompt);
-    return;
-  }
+  if (e.key === 'Enter') { e.preventDefault(); submitLine(input.value); return; }
+  if (e.key === 'c' && e.ctrlKey && !window.getSelection().toString()) { e.preventDefault(); cancelOrClear(); return; }
   if (e.key === 'l' && e.ctrlKey) { e.preventDefault(); output.textContent = ''; return; }
   if (e.key === 'd' && e.ctrlKey && input.value === '') {
     e.preventDefault();
@@ -253,15 +270,40 @@ function onKey(e) {
     exited();
     return;
   }
-  const h = psql.history;
-  if (e.key === 'ArrowUp' && h.length) {
-    e.preventDefault();
-    histIndex = Math.max(0, histIndex - 1);
-    input.value = h[histIndex].replace(/\n/g, ' ');
-  } else if (e.key === 'ArrowDown' && h.length) {
-    e.preventDefault();
-    histIndex = Math.min(h.length, histIndex + 1);
-    input.value = histIndex < h.length ? h[histIndex].replace(/\n/g, ' ') : '';
+  if (e.key === 'ArrowUp') { e.preventDefault(); historyUp(); }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); historyDown(); }
+}
+
+// Phones: a key row for Tab / history / Ctrl-C, and hint chips that run their command.
+function setupTouch() {
+  if (!isPhone) return;
+  const keys = document.getElementById('psql-keys');
+  if (keys) {
+    keys.hidden = false;
+    const actions = { tab: complete, up: historyUp, down: historyDown, ctrlc: cancelOrClear };
+    keys.addEventListener('pointerdown', (e) => {
+      const btn = e.target.closest('button[data-key]');
+      if (!btn) return;
+      e.preventDefault();               // keep focus (and the soft keyboard) in the input
+      if (!psql) return;
+      actions[btn.dataset.key]();
+      input.focus({ preventScroll: true });
+    });
+  }
+  for (const chip of document.querySelectorAll('.psql-hints kbd[data-run]')) {
+    chip.classList.add('psql-chip-run');
+    chip.setAttribute('role', 'button');
+    chip.addEventListener('click', () => {
+      if (!psql || psql.busy || inputLine.style.display === 'none') return;
+      submitLine(chip.dataset.run);
+    });
+  }
+  // Keep the prompt above the on-screen keyboard.
+  if (window.visualViewport) {
+    visualViewport.addEventListener('resize', () => {
+      if (document.activeElement === input) inputLine.scrollIntoView({ block: 'nearest' });
+      scroll();
+    });
   }
 }
 
@@ -273,6 +315,7 @@ function init() {
   input = document.getElementById('command-input');
   inputLine.style.display = 'none';
   input.addEventListener('keydown', onKey);
+  setupTouch();
   body.addEventListener('click', () => {
     if (!window.getSelection().toString()) { start(); input.focus({ preventScroll: true }); }
   });

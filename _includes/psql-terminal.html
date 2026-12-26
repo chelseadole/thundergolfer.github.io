@@ -23,10 +23,18 @@
     </div>
   </div>
 
+  <div class="psql-keys" id="psql-keys" hidden>
+    <button type="button" data-key="tab">Tab</button>
+    <button type="button" data-key="up" aria-label="Previous command">&uarr;</button>
+    <button type="button" data-key="down" aria-label="Next command">&darr;</button>
+    <button type="button" data-key="ctrlc" aria-label="Control C">Ctrl-C</button>
+  </div>
+
   <div class="psql-statusbar">
     <span class="psql-tag">read-only</span>
-    <span class="psql-hints">Try <kbd>\dt</kbd> tables <kbd>\dv</kbd> views <kbd>\dT</kbd> types
-      <kbd>\d name</kbd> describe <kbd>Tab</kbd> completes <kbd>help</kbd></span>
+    <span class="psql-hints">Try <kbd data-run="\dt">\dt</kbd> tables <kbd data-run="\dv">\dv</kbd> views
+      <kbd data-run="\dT">\dT</kbd> types <kbd data-run="\d positions">\d name</kbd> describe
+      <kbd>Tab</kbd> completes <kbd data-run="help">help</kbd></span>
   </div>
 </section>
 

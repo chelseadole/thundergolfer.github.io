@@ -88,3 +88,20 @@
   .psql-window { font-size: 13px; border-radius: 6px; }
   .psql-body { height: clamp(18rem, calc(100vh - 25rem), 40rem); }
 }
+
+/* Phones and touch screens */
+.psql-keys {
+  display: flex; gap: 6px; padding: 6px 12px; background: var(--psql-bar); border-top: 1px solid #2d2d38;
+}
+.psql-keys[hidden] { display: none; }
+.psql-keys button {
+  flex: 1; min-height: 36px; font: inherit; font-size: 14px; color: var(--psql-fg);
+  background: #2d2d38; border: 1px solid #3a3a46; border-radius: 6px; padding: 0 8px;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.psql-keys button:active { background: var(--psql-accent); color: #fff; }
+.psql-chip-run { cursor: pointer; }
+@media (max-width: 40em), (pointer: coarse) {
+  #command-input { font-size: 16px; }          /* iOS zooms into inputs under 16px */
+  .psql-chip-run { display: inline-flex; align-items: center; min-height: 32px; padding: 0 10px; }
+}

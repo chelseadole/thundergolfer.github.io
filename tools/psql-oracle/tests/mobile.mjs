@@ -1,0 +1,34 @@
+import puppeteer, { KnownDevices } from 'puppeteer-core';
+const b = await puppeteer.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless:'new'});
+const errs=[]; const out = (p)=>p.$eval('#output',e=>e.innerText);
+// phone
+let p = await b.newPage(); p.on('pageerror',e=>errs.push(e.message));
+await p.emulate(KnownDevices['iPhone 13']);
+await p.goto('http://localhost:4000/',{waitUntil:'networkidle2',timeout:120000});
+await p.waitForFunction(()=>document.getElementById('output').innerText.includes('RECORD 1'),{timeout:120000});
+await new Promise(r=>setTimeout(r,500));
+console.log('keys visible:', await p.$eval('#psql-keys', e=>!e.hidden && getComputedStyle(e).display!=='none'));
+console.log('input font-size:', await p.$eval('#command-input', e=>getComputedStyle(e).fontSize));
+await p.tap('kbd[data-run="\\\\dt"]');
+await p.waitForFunction(()=>document.getElementById('output').innerText.includes('List of tables'),{timeout:30000});
+console.log('chip \\dt ran: yes');
+await p.waitForFunction(()=>document.getElementById('input-line').style.display!=='none');
+await p.type('#command-input','select * from employment_history;'); await p.keyboard.press('Enter');
+await p.waitForFunction(()=>document.getElementById('output').innerText.includes('-[ RECORD 8 ]'),{timeout:30000});
+console.log('employment_history expanded on phone: yes');
+await p.waitForFunction(()=>document.getElementById('input-line').style.display!=='none');
+await p.tap('button[data-key="up"]'); console.log('up ->', JSON.stringify(await p.$eval('#command-input',e=>e.value)));
+await p.$eval('#command-input',e=>{e.value='select * from emp';});
+await p.tap('button[data-key="tab"]'); console.log('tab ->', JSON.stringify(await p.$eval('#command-input',e=>e.value)));
+await p.tap('button[data-key="ctrlc"]'); await new Promise(r=>setTimeout(r,300));
+console.log('ctrl-c ->', JSON.stringify(await p.$eval('#command-input',e=>e.value)), (await out(p)).includes('^C'));
+await p.screenshot({path:'/tmp/mobile.png'});
+// desktop
+p = await b.newPage(); p.on('pageerror',e=>errs.push(e.message)); await p.setViewport({width:1440,height:900});
+await p.goto('http://localhost:4000/',{waitUntil:'networkidle2',timeout:120000});
+await p.waitForFunction(()=>document.getElementById('output').innerText.includes('RECORD 1'),{timeout:120000});
+console.log('desktop keys hidden:', await p.$eval('#psql-keys', e=>e.hidden), '| chips clickable:', await p.$$eval('.psql-chip-run', e=>e.length));
+await p.type('#command-input','select * from employment_history;'); await p.keyboard.press('Enter');
+await p.waitForFunction(()=>document.getElementById('output').innerText.includes('(8 rows)'),{timeout:30000});
+console.log('desktop employment_history aligned: yes');
+console.log('errors:', errs.join('|')||'none'); await b.close();
