@@ -103,7 +103,8 @@ FROM (VALUES
   ('Citadel',            'Database Engineer',                                '2024-07-01', '2025-11-01', 'New York City'),
   ('Citadel',            'Postgres Platform Lead',                           '2025-11-01', NULL,         'New York City')
 ) AS v (employer, title, start_date, end_date, location)
-JOIN employers ON employers.name = v.employer;
+JOIN employers ON employers.name = v.employer
+ORDER BY v.start_date::date;
 
 -- resume.pdf, verbatim.
 INSERT INTO highlights (employer_id, body)
