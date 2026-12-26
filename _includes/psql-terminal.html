@@ -1,0 +1,33 @@
+{%- comment -%}
+  psql 19 terminal running against PostgreSQL in the browser.
+  Data: psql/seed.sql. JS: js/psql/terminal.js (ES module; PGlite from jsDelivr).
+{%- endcomment -%}
+<link rel="stylesheet" href="{{ '/css/psql.css' | prepend: site.baseurl }}">
+
+<noscript><style>.psql-window{display:none}</style></noscript>
+<section class="psql-window" aria-label="Interactive résumé: a psql terminal">
+  <div class="psql-titlebar">
+    <div class="psql-buttons" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div class="psql-title"><span class="psql-dbname">chelsea_dole</span> &mdash; psql</div>
+    <div class="psql-titlebar-spacer"></div>
+  </div>
+
+  <div class="psql-body" id="terminal">
+    <div id="output" aria-live="polite"></div>
+    <div class="input-line" id="input-line">
+      <span id="prompt">chelsea_dole=&gt; </span>
+      <input type="text" id="command-input" autocomplete="off" autocorrect="off"
+             autocapitalize="off" spellcheck="false" aria-label="SQL query"
+             placeholder="Type a query, or help">
+      <div class="autocomplete" id="autocomplete"></div>
+    </div>
+  </div>
+
+  <div class="psql-statusbar">
+    <span><span class="psql-tag">read-only</span></span>
+    <span class="psql-hints"><kbd>\dt</kbd> tables &middot; <kbd>\d</kbd> describe &middot;
+      <kbd>help</kbd> examples &middot; <kbd>Tab</kbd> autocomplete</span>
+  </div>
+</section>
+
+<script type="module" src="{{ '/js/psql/terminal.js' | prepend: site.baseurl }}"></script>

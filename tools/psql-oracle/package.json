@@ -1,0 +1,10 @@
+{
+  "name": "psql-oracle",
+  "private": true,
+  "type": "module",
+  "description": "Dev-only harness: compares the home-page psql terminal against a real psql 19 client. Not part of the site.",
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.3",
+    "@electric-sql/pglite-socket": "0.3.4"
+  }
+}

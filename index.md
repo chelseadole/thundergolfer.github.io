@@ -15,12 +15,14 @@ tags: home
   h1 {
     font-family: "Homemade Apple";
     text-align: center;
-    padding-top: 20%;
+    padding-top: 2rem;
     color: #DF314D;
   }
   h3 {
     text-align: center;
-    padding: 10%;
+    padding: 1rem 0 0;
     color: #DF314D;
   }
 </style>
+
+{% include psql-terminal.html %}

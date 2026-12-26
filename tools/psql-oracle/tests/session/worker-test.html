@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Worker Session Test</title>
+<style>
+  :root { --bg: #fff; --fg: #111; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #111; --fg: #eee; } }
+  :root[data-theme="dark"] { --bg: #111; --fg: #eee; }
+  body { background: var(--bg); color: var(--fg); font: 13px/1.4 ui-monospace, monospace; margin: 16px; }
+  pre { white-space: pre-wrap; word-break: break-word; }
+</style>
+</head>
+<body>
+<p>Dev-only test page for js/psql/worker.js and worker-client.js (served from the repo root).
+Results are in <code>window.__results</code> and below.</p>
+<pre id="log"></pre>
+<script type="module">
+import { PsqlWorkerClient } from '/js/psql/worker-client.js';
+
+const logEl = document.getElementById('log');
+const log = (...a) => { logEl.textContent += a.join(' ') + '\n'; };
+const out = { checks: [], timings: {} };
+const check = (name, ok, extra) => { out.checks.push({ name, ok: !!ok, extra }); log(ok ? 'ok  ' : 'FAIL', name, ok ? '' : JSON.stringify(extra)); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Main-thread responsiveness: largest gap between 10 ms timer ticks.
+let maxGap = 0, last = performance.now();
+setInterval(() => { const now = performance.now(); maxGap = Math.max(maxGap, now - last - 10); last = now; }, 10);
+const gapSince = () => { const g = maxGap; maxGap = 0; return g; };
+
+try {
+  const client = new PsqlWorkerClient();
+  client.addEventListener('restart', (e) => log('restart event', JSON.stringify({ ...e.detail, params: undefined })));
+  gapSince();
+  let t = performance.now();
+  const info = await client.start({ seedUrl: '/psql/seed.sql' });
+  out.timings.coldBootMs = performance.now() - t;
+  out.timings.coldBootWorker = info.timings;
+  out.timings.coldBootMaxMainThreadGapMs = gapSince();
+  out.snapshotBytes = client.snapshot.size;
+  log('cold boot', out.timings.coldBootMs.toFixed(0), 'ms', JSON.stringify(info.timings), 'snapshot', client.snapshot.size);
+  check('server_version', info.serverVersion === '19.0', info);
+  check('is_superuser off', client.params.is_superuser === 'off', client.params);
+
+  let r = await client.exec(`SELECT ARRAY[1,2], '{"a":1}'::jsonb, NULL::text, ''`);
+  check('text values', JSON.stringify(r.results[0].rows) === JSON.stringify([['{1,2}', '{"a": 1}', null, '']]), r);
+  r = await client.exec('SELECT 1; SELECT 2');
+  check('two results', r.results.length === 2, r);
+  r = await client.exec('SELECT generate_series(1,20000)');
+  check('truncated', r.results[0].truncated && r.results[0].totalRows === 20000 && r.results[0].rows.length === 10000, { ...r, results: undefined });
+  r = await client.exec(`SET application_name = 'before-cancel'; BEGIN`);
+  check('in txn before cancel', r.txStatus === 'T' && r.params.application_name === 'before-cancel', r);
+
+  // Cancel a long statement after 1 s.
+  for (const round of [1, 2]) {
+    gapSince();
+    const long = client.exec('SELECT count(*) FROM generate_series(1, 1e10)');
+    await sleep(1000);
+    const gapDuringQuery = gapSince();
+    check(`busy while running (${round})`, client.busy);
+    t = performance.now();
+    const cancelled = await client.cancel();
+    const lr = await long;
+    const restartMs = performance.now() - t;
+    out.timings[`restartAfterCancelMs_${round}`] = restartMs;
+    out.timings[`maxMainThreadGapDuringQueryMs_${round}`] = gapDuringQuery;
+    out.timings[`maxMainThreadGapDuringRestartMs_${round}`] = gapSince();
+    log(`cancel round ${round}: restart`, restartMs.toFixed(0), 'ms; max main-thread gap during query', gapDuringQuery.toFixed(1), 'ms');
+    check(`cancel() returned true (${round})`, cancelled === true);
+    check(`cancelled result (${round})`, lr.cancelled === true && lr.error.code === '57014'
+      && lr.error.message === 'canceling statement due to user request' && lr.txStatus === 'I', lr);
+    check(`fresh params after cancel (${round})`, lr.params.application_name === '' && lr.params.server_version === '19.0', lr.params);
+    r = await client.exec(`SELECT current_setting('application_name'), current_user`);
+    check(`session state reset (${round})`, r.txStatus === 'I' && JSON.stringify(r.results[0].rows) === JSON.stringify([['', 'visitor']]), r);
+  }
+
+  // Queued execs during a cancel are cancelled too; execs issued after it run.
+  const a = client.exec('SELECT pg_sleep(30)');
+  const b = client.exec('SELECT 42');
+  await sleep(300);
+  await client.cancel();
+  const [ra, rb] = await Promise.all([a, b]);
+  check('queued exec cancelled', ra.cancelled && rb.cancelled, [ra, rb]);
+  r = await client.exec('SELECT 43');
+  check('exec after cancel', r.results[0].rows[0][0] === '43', r);
+  check('cancel with nothing pending', (await client.cancel()) === false);
+
+  // Restart from a saved snapshot in a brand-new client (what a second page load could do).
+  const c2 = new PsqlWorkerClient();
+  t = performance.now();
+  await c2.start({ snapshot: client.snapshot });
+  out.timings.newClientFromSnapshotMs = performance.now() - t;
+  r = await c2.exec('SELECT count(*) > 0 FROM profile');
+  check('snapshot client works', r.results[0].rows[0][0] === 't', r);
+  c2.close();
+  client.close();
+} catch (e) {
+  check('exception', false, String(e && e.stack || e));
+}
+out.done = true;
+window.__results = out;
+log(JSON.stringify(out.timings, null, 2));
+</script>
+</body>
+</html>

@@ -22,3 +22,8 @@ vendor/
 **/media
 
 **/__pycache__
+
+########
+# Node (psql oracle tooling)
+########
+node_modules/
