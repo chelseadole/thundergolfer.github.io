@@ -23,11 +23,6 @@ COMMENT ON TYPE work_arrangement IS 'Where the work was done';
 CREATE TYPE credential_kind AS ENUM ('bachelors', 'certificate');
 COMMENT ON TYPE credential_kind IS 'Kind of credential earned';
 
-CREATE TYPE technology_category AS ENUM (
-  'database', 'language', 'library', 'messaging', 'infrastructure', 'cloud'
-);
-COMMENT ON TYPE technology_category IS 'Broad grouping for skills';
-
 CREATE TYPE talk_format AS ENUM ('lightning', 'full_length');
 COMMENT ON TYPE talk_format IS 'Lightning talk or full-length session';
 
@@ -134,34 +129,6 @@ FROM (VALUES
   ('Zonar Systems', 'Built backend applications to support a data analysis web platform, including components of a Python data analysis API, a Golang event logging API, and a Dataflow pipeline.')
 ) AS v (employer, body)
 JOIN employers ON employers.name = v.employer;
-
--------------------------------------------------------------------------------
--- Skills
--------------------------------------------------------------------------------
-
-CREATE TABLE skills (
-  skill_id    integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  name        text NOT NULL UNIQUE,
-  category    technology_category NOT NULL,
-  specialties text[] NOT NULL DEFAULT '{}'
-);
-COMMENT ON TABLE skills IS 'The TECHNICAL SKILLS section of the resume';
-COMMENT ON COLUMN skills.specialties IS 'The parenthetical detail on the resume, as an array';
-
-INSERT INTO skills (name, category, specialties) VALUES
-  ('PostgreSQL',  'database',       ARRAY['HA/DR', 'containerization', 'sharding', 'upgrades', 'performance']),
-  ('OLAP',        'database',       ARRAY['Redshift', 'BigQuery']),
-  ('NoSQL',       'database',       ARRAY['MongoDB', 'Redis']),
-  ('SQL Server',  'database',       '{}'),
-  ('Apache Kafka', 'messaging',     '{}'),
-  ('Kubernetes',  'infrastructure', ARRAY['administration']),
-  ('Python',      'language',       '{}'),
-  ('Golang',      'language',       '{}'),
-  ('Cloud',       'cloud',          ARRAY['AWS', 'GCP']),
-  ('Terraform',   'infrastructure', '{}'),
-  ('Docker',      'infrastructure', '{}'),
-  ('GitOps',      'infrastructure', ARRAY['Helm', 'ArgoCD']),
-  ('Linux',       'infrastructure', '{}');
 
 -------------------------------------------------------------------------------
 -- Education
