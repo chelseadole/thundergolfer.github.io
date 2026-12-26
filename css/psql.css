@@ -18,7 +18,7 @@
   overflow: hidden;
   box-shadow: 0 8px 30px rgba(0, 0, 0, .18);
   font-family: var(--psql-font);
-  font-size: 13px;
+  font-size: 14.5px;
   line-height: 1.5;
   margin: 0 0 1rem;
   text-align: left;
@@ -85,6 +85,6 @@
 }
 
 @media (max-width: 40em) {
-  .psql-window { font-size: 12px; border-radius: 6px; }
+  .psql-window { font-size: 13px; border-radius: 6px; }
   .psql-body { height: clamp(18rem, calc(100vh - 25rem), 40rem); }
 }
