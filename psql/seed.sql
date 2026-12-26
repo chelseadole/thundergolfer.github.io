@@ -116,7 +116,7 @@ CREATE TABLE education (
 COMMENT ON TABLE education IS 'Schools and programs';
 
 INSERT INTO education (institution, location, credential, field, started_year, completed_year) VALUES  -- resume.pdf
-  ('University of California, Berkeley', NULL, 'bachelors', 'Political Economy (B.A.)', 2013, 2017),
+  ('University of California, Berkeley', 'Berkeley, CA', 'bachelors', 'Political Economy (B.A.)', 2013, 2017),
   ('Code Fellows', 'Seattle, WA', 'certificate', 'Backend Software Development', NULL, 2017);
 
 -------------------------------------------------------------------------------
