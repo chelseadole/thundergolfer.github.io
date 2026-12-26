@@ -49,11 +49,10 @@ COMMENT ON COLUMN about.summary IS 'Drawn from the resume and the About page';
 INSERT INTO about (first_name, last_name, title, location, email, github, linkedin, website, summary) VALUES
   ('Chelsea', 'Dole', 'Postgres Platform Lead at Citadel', 'New York City', 'chelseadole@gmail.com',
    'https://github.com/chelseadole', 'https://linkedin.com/in/chelsea-dole', 'https://chelseadole.com',
-   'Postgres engineer with 9 years in database infrastructure, now Postgres Platform Lead at Citadel. '
-   'At Brex, shrank a 7TB Postgres database to 800GB with range partitioning and under 100ms of downtime, and '
-   'helped cut AWS RDS spend 30% in production; at Coffee Meets Bagel, led the project to shard a 3TB, '
-   '~4B-writes/day table with Citus. Specializes in HA/DR, sharding, partitioning, upgrades, and performance. '
-   'Conference speaker (PGConf NYC, PGConf EU, SCaLE, PASS Data Summit) and organizer of Postgres Summit US.');
+   'Postgres Platform Lead at Citadel, specializing in database infrastructure, platform engineering and running '
+   'Postgres at scale: partitioning, sharding, upgrades, containerization, and performance. Previously a database '
+   'infrastructure and backend engineer in the startup world, most recently at Brex and Coffee Meets Bagel. '
+   'A frequent conference speaker in the Postgres community.');
 
 -------------------------------------------------------------------------------
 -- Work history
