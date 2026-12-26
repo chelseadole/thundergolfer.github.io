@@ -20,7 +20,7 @@
   font-family: var(--psql-font);
   font-size: 13px;
   line-height: 1.5;
-  margin: 0.75rem 0 1rem;
+  margin: 0 0 1rem;
   text-align: left;
   /* Wider than the page's text column (45rem) so \dt+ fits; centered, never wider than the viewport. */
   width: min(68rem, calc(100vw - 2rem));
