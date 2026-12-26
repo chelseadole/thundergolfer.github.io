@@ -38,8 +38,7 @@ CREATE TABLE profile (
   email      text NOT NULL,
   github     url,
   linkedin   url,
-  website    url,
-  CONSTRAINT profile_single_row CHECK (profile_id = 1)
+  website    url
 );
 COMMENT ON TABLE profile IS 'Who this database is about (one row)';
 
