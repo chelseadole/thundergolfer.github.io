@@ -17,14 +17,8 @@ CREATE DOMAIN url AS text
   CONSTRAINT url_scheme CHECK (VALUE ~ '^https?://');
 COMMENT ON DOMAIN url IS 'An absolute http(s) URL';
 
-CREATE TYPE credential_kind AS ENUM ('bachelors', 'certificate');
-COMMENT ON TYPE credential_kind IS 'Kind of credential earned';
-
 CREATE TYPE talk_format AS ENUM ('lightning', 'full_length');
 COMMENT ON TYPE talk_format IS 'Lightning talk or full-length session';
-
-CREATE TYPE community AS ENUM ('postgres', 'python');
-COMMENT ON TYPE community IS 'Technical community a talk was written for';
 
 -------------------------------------------------------------------------------
 -- About
@@ -114,7 +108,6 @@ CREATE TABLE education (
   education_id   integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   institution    text NOT NULL,
   location       text,
-  credential     credential_kind NOT NULL,
   field          text NOT NULL,
   started_year   smallint,
   completed_year smallint NOT NULL,
@@ -122,9 +115,9 @@ CREATE TABLE education (
 );
 COMMENT ON TABLE education IS 'Schools and programs';
 
-INSERT INTO education (institution, location, credential, field, started_year, completed_year) VALUES  -- resume.pdf
-  ('University of California, Berkeley', 'Berkeley, CA', 'bachelors', 'Political Economy (B.A.)', 2013, 2017),
-  ('Code Fellows', 'Seattle, WA', 'certificate', 'Backend Software Development', NULL, 2017);
+INSERT INTO education (institution, location, field, started_year, completed_year) VALUES  -- resume.pdf
+  ('University of California, Berkeley', 'Berkeley, CA', 'Political Economy (B.A.)', 2013, 2017),
+  ('Code Fellows', 'Seattle, WA', 'Backend Software Development (Certificate)', NULL, 2017);
 
 -------------------------------------------------------------------------------
 -- Talks
@@ -135,7 +128,6 @@ CREATE TABLE talks (
   title            text NOT NULL UNIQUE,
   format           talk_format NOT NULL,
   duration_minutes smallint NOT NULL CHECK (duration_minutes > 0),
-  community        community NOT NULL,
   abstract         text NOT NULL,
   presented_at     text[] NOT NULL,
   times_presented  integer GENERATED ALWAYS AS (cardinality(presented_at)) STORED,
@@ -151,43 +143,43 @@ COMMENT ON COLUMN talks.video_url IS 'A recording of the talk';
 
 -- pages/work/speaking.html: abstracts verbatim, presented_at as listed (Seattle PUG confirmed 2024 by
 -- the meetup page). Slides from the speaking page and resume.pdf; videos from the resume and venues.
-INSERT INTO talks (title, format, duration_minutes, community, abstract, presented_at, slides_url, video_url) VALUES
-  ('Postgres Platform ''Best Practices'' for the Modern DBA', 'full_length', 50, 'postgres',
+INSERT INTO talks (title, format, duration_minutes, abstract, presented_at, slides_url, video_url) VALUES
+  ('Postgres Platform ''Best Practices'' for the Modern DBA', 'full_length', 50,
    'A 50-minute talk about Postgres "fleet management" best practices, based on my experience building infra platforms across organizations with varying size, scale, and maturity.',
    ARRAY['PGConf NYC 2024', 'PGConf EU 2024'],
    NULL,
    'https://www.youtube.com/watch?v=R8RBkx-ysqg'),
-  ('Breaking Up with Massive Tables via Partitioning', 'full_length', 50, 'postgres',
+  ('Breaking Up with Massive Tables via Partitioning', 'full_length', 50,
    'A 50-minute talk about how to partition live, production-critical PostgreSQL tables while minimizing downtime.',
    ARRAY['PGConf NYC 2023', 'PGConf EU 2023', 'Seattle PUG 2024', 'NYC PUG 2026'],
    NULL,
    'https://www.youtube.com/watch?v=TafwSuLNxe8'),
-  ('Postgres Table Bloat: Managing Your Tuple Graveyard', 'full_length', 50, 'postgres',
+  ('Postgres Table Bloat: Managing Your Tuple Graveyard', 'full_length', 50,
    'A 50-minute Postgres internals talk covering MVCC, table bloat, and bloat management methods.',
    ARRAY['SoCal Linux Expo 2023', 'Nordic PGDay 2023', 'PGDay Paris 2023', 'CitusCon 2023 (Online)', 'PASS Data Summit 2023', 'PGDay Chicago 2025'],
    'https://docs.google.com/presentation/d/1N8kxPNVYLVzBaInf4lUo-DSrt8FDbctHGN8s62_T6SE/edit?usp=sharing',
    'https://www.youtube.com/watch?v=gAgbzvGT6ck'),
-  ('Dreaming of Databases', 'full_length', 25, 'python',
+  ('Dreaming of Databases', 'full_length', 25,
    'A 25-minute talk covering database history and models, and how to make educated decisions regarding database choice.',
    ARRAY['ThaiPy Bangkok 2020'],
    'https://docs.google.com/presentation/d/1xfPppxoLQMLtfKYU_vEm7SixLSx55sTy2lzBCAX_n5U/edit?usp=sharing',
    NULL),
-  ('Going Serverless: App Engine & Cloud Functions Scaled Down', 'full_length', 30, 'python',
+  ('Going Serverless: App Engine & Cloud Functions Scaled Down', 'full_length', 30,
    'A 30-minute talk covering definitions/use cases of serverless computing, and a live deployment of a Python app with Google Cloud App Engine and Cloud Functions using the gcloud SDK.',
    ARRAY['Puget Sound Programming Python 2019'],
    NULL,
    NULL),
-  ('Configuring Postgres for Modern Hardware', 'lightning', 5, 'postgres',
+  ('Configuring Postgres for Modern Hardware', 'lightning', 5,
    'A 5-minute lightning talk covering Postgres configurations to tune for performance optimization when utilizing SSD or NVMe drives.',
    ARRAY['PGConf EU 2022'],
    'https://docs.google.com/presentation/d/1dzylrJCd0hApqJZPN8bEbgY2CX0PU8Mx133_cqEBnNU/edit?usp=sharing',
    NULL),
-  ('Understanding Python Memory Management', 'lightning', 10, 'python',
+  ('Understanding Python Memory Management', 'lightning', 10,
    'A 10-minute lightning talk about CPython''s internal memory management.',
    ARRAY['PyLadies International Women''s Day 2021 (Online)'],
    'https://docs.google.com/presentation/d/1parPmyBCMtkcPpDMfyuENnbjGTOJZDGUYatoCw4Uf4E/edit?usp=sharing',
    'https://www.youtube.com/watch?v=2OU-vhb5-7M'),
-  ('pip install that-idea-you-have', 'lightning', 10, 'python',
+  ('pip install that-idea-you-have', 'lightning', 10,
    '10-minute lightning talk covering how to write and publish a PyPI package, featuring the live publication of a package via the PyPI CLI.',
    ARRAY['Puget Sound Programming Python 2018'],
    'https://docs.google.com/presentation/d/19L_c3foNlxgR5tX_43dDIf_HnCEJtZ8n9B-LrUK-T0g/edit?usp=sharing',
