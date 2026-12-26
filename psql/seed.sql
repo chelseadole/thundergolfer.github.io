@@ -18,7 +18,7 @@ CREATE DOMAIN url AS text
 COMMENT ON DOMAIN url IS 'An absolute http(s) URL';
 
 CREATE TYPE talk_format AS ENUM ('lightning', 'full_length');
-COMMENT ON TYPE talk_format IS 'Lightning talk or full-length session';
+COMMENT ON TYPE talk_format IS 'Format of a talk';
 
 -------------------------------------------------------------------------------
 -- About
