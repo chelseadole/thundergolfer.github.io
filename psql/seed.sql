@@ -32,7 +32,8 @@ COMMENT ON TYPE community IS 'Technical community a talk was written for';
 
 CREATE TABLE profile (
   profile_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  name       text NOT NULL,
+  first_name text NOT NULL,
+  last_name  text NOT NULL,
   location   text NOT NULL,
   email      text NOT NULL,
   github     url,
@@ -42,8 +43,8 @@ CREATE TABLE profile (
 );
 COMMENT ON TABLE profile IS 'Who this database is about (one row)';
 
-INSERT INTO profile (name, location, email, github, linkedin, website) VALUES
-  ('Chelsea Dole', 'New York City', 'chelseadole@gmail.com',                 -- about.md, resume.pdf
+INSERT INTO profile (first_name, last_name, location, email, github, linkedin, website) VALUES
+  ('Chelsea', 'Dole', 'New York City', 'chelseadole@gmail.com',                 -- about.md, resume.pdf
    'https://github.com/chelseadole', 'https://linkedin.com/in/chelsea-dole', 'https://chelseadole.com');
 
 -------------------------------------------------------------------------------
