@@ -31,23 +31,20 @@ COMMENT ON TYPE community IS 'Technical community a talk was written for';
 -------------------------------------------------------------------------------
 
 CREATE TABLE profile (
-  profile_id   integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  name         text NOT NULL,
-  headline     text NOT NULL,
-  location     text NOT NULL,
-  email        text NOT NULL,
-  github_url   url,
-  linkedin_url url,
-  website_url  url,
+  profile_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  name       text NOT NULL,
+  location   text NOT NULL,
+  email      text NOT NULL,
+  github     url,
+  linkedin   url,
+  website    url,
   CONSTRAINT profile_single_row CHECK (profile_id = 1)
 );
 COMMENT ON TABLE profile IS 'Who this database is about (one row)';
-COMMENT ON COLUMN profile.headline IS 'Tagline from the home page';
 
-INSERT INTO profile (name, headline, location, email, github_url, linkedin_url, website_url) VALUES
-  ('Chelsea Dole', 'Database Engineer, Public Speaker, Book Lover.', 'New York City',  -- index.md, about.md
-   'chelseadole@gmail.com', 'https://github.com/chelseadole',
-   'https://linkedin.com/in/chelsea-dole', 'https://chelseadole.com');                  -- resume.pdf
+INSERT INTO profile (name, location, email, github, linkedin, website) VALUES
+  ('Chelsea Dole', 'New York City', 'chelseadole@gmail.com',                 -- about.md, resume.pdf
+   'https://github.com/chelseadole', 'https://linkedin.com/in/chelsea-dole', 'https://chelseadole.com');
 
 -------------------------------------------------------------------------------
 -- Work history
