@@ -66,8 +66,7 @@ CREATE TABLE positions (
   start_date  date NOT NULL,
   end_date    date,
   location    text NOT NULL,
-  CONSTRAINT positions_dates CHECK (end_date IS NULL OR end_date > start_date),
-  CONSTRAINT positions_no_overlap EXCLUDE USING gist (daterange(start_date, end_date) WITH &&)
+  CONSTRAINT positions_dates CHECK (end_date IS NULL OR end_date > start_date)
 );
 CREATE INDEX positions_employer_id_idx ON positions (employer_id);
 COMMENT ON TABLE positions IS 'Job titles held; a promotion is a new row';
