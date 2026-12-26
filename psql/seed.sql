@@ -49,7 +49,10 @@ COMMENT ON COLUMN about.summary IS 'From the About page';
 INSERT INTO about (first_name, last_name, title, location, email, github, linkedin, website, summary) VALUES
   ('Chelsea', 'Dole', 'Postgres Platform Lead at Citadel', 'New York City', 'chelseadole@gmail.com',
    'https://github.com/chelseadole', 'https://linkedin.com/in/chelsea-dole', 'https://chelseadole.com',
-   'Postgres Platform Lead at Citadel; database infrastructure engineer and frequent Postgres speaker.');
+   'Postgres Platform Lead at Citadel, specializing in database infrastructure and platform engineering. '
+   'Previously a database infrastructure and backend engineer in the startup world, most recently at Brex and '
+   'Coffee Meets Bagel. Organizer for Postgres Summit US, and a frequent conference speaker on Postgres and '
+   'database scaling.');
 
 -------------------------------------------------------------------------------
 -- Work history
