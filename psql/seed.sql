@@ -52,7 +52,7 @@ INSERT INTO about (first_name, last_name, title, location, email, github, linked
    'Postgres Platform Lead at Citadel, specializing in database infrastructure, platform engineering and running '
    'Postgres at scale: partitioning, sharding, upgrades, containerization, and performance. Previously a database '
    'infrastructure and backend engineer in the startup world, most recently at Brex and Coffee Meets Bagel. '
-   'A frequent conference speaker in the Postgres community.');
+   'A frequent conference speaker in the Postgres community, and an organizer at Postgres Summit US.');
 
 -------------------------------------------------------------------------------
 -- Work history
