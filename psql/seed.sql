@@ -90,7 +90,7 @@ INSERT INTO employers (name, description, website_url) VALUES
   ('Zonar Systems', 'Fleet management and telematics for commercial vehicles', 'https://www.zonarsystems.com'),
   ('Coffee Meets Bagel', 'Online dating app', 'https://coffeemeetsbagel.com'),
   ('Brex', 'Corporate cards and spend management for businesses', 'https://www.brex.com'),
-  ('Citadel', 'Global alternative investment firm', 'https://www.citadel.com');
+  ('Citadel', 'Global hedge fund', 'https://www.citadel.com');
 
 -- resume.pdf; Citadel promotion month from Chelsea (Nov 2025).
 INSERT INTO positions (employer_id, title, start_date, end_date, location)
