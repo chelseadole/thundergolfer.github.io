@@ -249,6 +249,23 @@ function strlenMaxWidth(str, offset, target) {
   return { len: i - offset, width: curr };
 }
 
+/**
+ * Site-specific extension (not in psql): with popt.wordWrap, break wrapped
+ * lines at the last space that fits instead of mid-word. Falls back to the
+ * psql break when a single word is wider than the column.
+ */
+function wrapBreak(str, offset, target, wordWrap) {
+  const res = strlenMaxWidth(str, offset, target);
+  res.skip = 0;
+  if (!wordWrap || offset + res.len >= str.length) return res;
+  // Break falls on a space: don't start the next line with it.
+  if (str[offset + res.len] === ' ') { res.skip = 1; return res; }
+  const sp = str.lastIndexOf(' ', offset + res.len - 1);
+  if (sp < offset) return res;
+  const len = sp - offset;
+  return { len, width: pgWcswidth(str.substr(offset, len)), skip: 1 };
+}
+
 /* ------------------------------------------------------------------ */
 /* Line styles                                                         */
 /* ------------------------------------------------------------------ */
@@ -449,6 +466,7 @@ function tableOpt(popt, overrides = {}) {
     tableAttr: p.tableAttr ?? null,
     columns: Number(p.columns) || 0,
     termColumns: Number(p.termColumns) || 0,
+    wordWrap: !!p.wordWrap,
   };
 }
 
@@ -652,7 +670,7 @@ function printAlignedText(cont, out) {
   const opt = cont.opt;
   const tuplesOnly = opt.tuplesOnly;
   let border = opt.border;
-  const format = getLineStyle(opt);
+  const format = opt.wordWrap ? { ...getLineStyle(opt), wrap_left: ' ', wrap_right: ' ' } : getLineStyle(opt);
   const dformat = format.lrule[RULE_DATA];
   if (border > 2) border = 2;
 
@@ -803,7 +821,7 @@ function printAlignedText(cont, out) {
         if (!thisLine) {
           if (finalspaces) out.push(spaces(charsToOutput));
         } else {
-          const res = strlenMaxWidth(thisLine.ptr, bytesOutput[j], charsToOutput);
+          const res = wrapBreak(thisLine.ptr, bytesOutput[j], charsToOutput, opt.wordWrap);
           const bytesToOutput = res.len;
           charsToOutput = res.width;
           if (charsToOutput > widthWrap[j]) charsToOutput = widthWrap[j];
@@ -812,7 +830,7 @@ function printAlignedText(cont, out) {
           if (cont.aligns[j] === 'r') out.push(spaces(widthWrap[j] - charsToOutput), chunk);
           else out.push(chunk);
 
-          bytesOutput[j] += bytesToOutput;
+          bytesOutput[j] += bytesToOutput + res.skip;
 
           if (bytesOutput[j] < thisLine.ptr.length) {
             moreLines = true;
@@ -912,7 +930,7 @@ function printAlignedVertical(cont, out) {
   const opt = cont.opt;
   const tuplesOnly = opt.tuplesOnly;
   let border = opt.border;
-  const format = getLineStyle(opt);
+  const format = opt.wordWrap ? { ...getLineStyle(opt), wrap_left: ' ', wrap_right: ' ' } : getLineStyle(opt);
   const isOldAscii = format.name === 'old-ascii';
   const dformat = format.lrule[RULE_DATA];
   let record = opt.priorRecords + 1;
@@ -1053,10 +1071,10 @@ function printAlignedVertical(cont, out) {
       if (!dcomplete) {
         let sw = dwidth;
         out.push(offset === 0 ? ' ' : format.wrap_left);
-        const res = strlenMaxWidth(dlines[dline].ptr, offset, dwidth);
+        const res = wrapBreak(dlines[dline].ptr, offset, dwidth, opt.wordWrap);
         out.push(dlines[dline].ptr.substr(offset, res.len));
-        charsToOutput -= res.width;
-        offset += res.len;
+        charsToOutput -= res.width + res.skip;
+        offset += res.len + res.skip;
         sw -= res.width;
 
         if (charsToOutput) {

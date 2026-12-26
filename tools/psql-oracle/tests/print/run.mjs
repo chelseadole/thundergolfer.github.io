@@ -28,15 +28,11 @@ const PSQL = process.env.PSQL || path.join(os.homedir(), 'Library/Caches/psql-or
 /* ---------------------------------------------------------------- corpus */
 
 const QUERIES = [
-  ['profile', 'SELECT * FROM profile'],
+  ['about', 'SELECT * FROM about'],
   ['employers', 'SELECT * FROM employers'],
   ['positions', 'SELECT * FROM positions'],
-  ['highlights', 'SELECT * FROM highlights ORDER BY 1 LIMIT 6'],
-  ['skills', 'SELECT * FROM skills'],
-  ['technologies', 'SELECT * FROM technologies'],
   ['education', 'SELECT * FROM education'],
   ['talks', 'SELECT * FROM talks'],
-  ['community_roles', 'SELECT * FROM community_roles'],
   ['current_position', 'SELECT * FROM current_position'],
   ['types', `SELECT 1 AS int, 2.50::numeric AS num, 'text' AS t, true AS b, false AS f, NULL AS n, ''::text AS empty,
      date '2024-01-02' AS d, daterange('2020-01-01','2021-01-01') AS dr, ARRAY[1,2,3] AS arr,
@@ -49,10 +45,10 @@ const QUERIES = [
   ['long', `SELECT repeat('long text ', 20) AS long, 1 AS n, 'short' AS s
      UNION ALL SELECT 'tiny', 2, repeat('medium ', 6)`],
   ['series', `SELECT g AS n, md5(g::text) AS hash, repeat('*', g) AS bar FROM generate_series(1,12) g`],
-  ['zero_rows', 'SELECT * FROM profile WHERE false'],
-  ['zero_cols', 'SELECT FROM profile'],
+  ['zero_rows', 'SELECT * FROM about WHERE false'],
+  ['zero_cols', 'SELECT FROM about'],
   ['zero_cols3', 'SELECT FROM generate_series(1,3)'],
-  ['zero_zero', 'SELECT FROM profile WHERE false'],
+  ['zero_zero', 'SELECT FROM about WHERE false'],
   ['csvish', `SELECT 'has,comma' AS a, 'has"quote' AS b, E'new\\nline' AS c, '\\.' AS d, ' lead' AS e,
      'semi;colon' AS f, 'pipe|bar' AS g, 'back\\slash' AS h, '<b>&amp;</b>' AS i, '   ' AS j`],
   ['mlheader', 'SELECT 1 AS "multi\nline header", \'v\' AS "x", E\'d1\\nd2\\nd3\' AS "h1\nh2"'],
