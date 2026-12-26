@@ -1,0 +1,21 @@
+#!/usr/bin/expect -f
+# usage: drive.exp port inputfile
+set port [lindex $argv 0]
+set f [open [lindex $argv 1]]
+set lines [split [read $f] "\n"]
+close $f
+set timeout 20
+log_user 1
+set env(PGSSLMODE) disable
+set env(PGGSSENCMODE) disable
+set env(COLUMNS) 100
+spawn -noecho $env(HOME)/Library/Caches/psql-oracle/pg19/bin/psql -X -h 127.0.0.1 -p $port -U visitor -d chelsea_dole
+stty columns 100 rows 50 < $spawn_out(slave,name)
+expect -re {chelsea_dole.*[=>#] $}
+foreach line $lines {
+  if {$line eq ""} continue
+  send -- "$line\r"
+  expect -re {\r\nchelsea_dole[^\r\n]*[>#] $}
+}
+send "\\q\r"
+expect eof

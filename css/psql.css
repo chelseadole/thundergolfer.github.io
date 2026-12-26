@@ -1,0 +1,116 @@
+/* psql terminal. Colors are variables so restyling the terminal to the site is
+   a small change. */
+.psql-window {
+  --psql-bg: #16161d;
+  --psql-bar: #22222c;
+  --psql-fg: #e6e6ea;
+  --psql-dim: #8b8b99;
+  --psql-accent: #df314d;
+  --psql-keyword: #ff7a90;
+  --psql-string: #9ece6a;
+  --psql-number: #e0af68;
+  --psql-meta: #7aa2f7;
+  --psql-font: 'Source Code Pro', Consolas, Menlo, monospace;
+
+  background: var(--psql-bg);
+  color: var(--psql-fg);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .18);
+  font-family: var(--psql-font);
+  font-size: 14.5px;
+  line-height: 1.5;
+  margin: 0 0 1rem;
+  text-align: left;
+  /* Wider than the page's text column (45rem) so \dt+ fits; centered, never wider than the viewport. */
+  width: min(68rem, calc(100vw - 2rem));
+  position: relative;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.psql-titlebar {
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--psql-bar); padding: 8px 12px; color: var(--psql-dim); font-size: 12px;
+}
+.psql-buttons { display: flex; gap: 6px; width: 52px; }
+.psql-buttons span { width: 10px; height: 10px; border-radius: 50%; background: #55555f; }
+.psql-buttons span:first-child { background: var(--psql-accent); }
+.psql-titlebar-spacer { width: 52px; }
+.psql-dbname { color: var(--psql-fg); }
+
+.psql-body {
+  height: clamp(22rem, calc(100vh - 27rem), 52rem); overflow: auto; padding: 12px 14px; cursor: text; position: relative;
+  -webkit-overflow-scrolling: touch;
+}
+.psql-body #output, .psql-body .input-line { white-space: pre; }
+.output-line { min-height: 1.5em; }
+.output-block { margin-bottom: .75em; }
+.boot-dim { color: var(--psql-dim); }
+.boot-info { color: var(--psql-fg); }
+.prompt-echo, #prompt { color: var(--psql-accent); }
+.input-line { display: flex; align-items: center; position: relative; }
+#command-input {
+  flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; box-shadow: none;
+  color: var(--psql-fg); font: inherit; padding: 0; margin: 0; height: auto;
+  caret-color: var(--psql-accent);
+}
+#command-input::placeholder { color: #5d5d6b; }
+.hl-keyword { color: var(--psql-keyword); }
+.hl-string { color: var(--psql-string); }
+.hl-number { color: var(--psql-number); }
+.hl-meta { color: var(--psql-meta); }
+.ansi-bold { font-weight: 700; }
+.query-link { color: var(--psql-meta); cursor: pointer; }
+.query-link:hover, .query-link:focus { text-decoration: underline; }
+.psql-window a.terminal-link { color: var(--psql-meta); }
+
+.autocomplete {
+  display: none; position: absolute; bottom: 100%; left: 0; z-index: 5; min-width: 12rem;
+  background: var(--psql-bar); border: 1px solid #3a3a46; border-radius: 6px; padding: 4px 0;
+  white-space: nowrap; box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
+}
+.ac-item { padding: 2px 12px; cursor: pointer; }
+.ac-active, .ac-item:hover { background: var(--psql-accent); color: #fff; }
+
+.psql-statusbar {
+  display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: space-between;
+  align-items: center;
+  background: var(--psql-bar); padding: 8px 12px; color: var(--psql-fg); font-size: 13px;
+}
+.psql-hints { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.psql-tag { background: #3a3a46; color: var(--psql-fg); border-radius: 4px; padding: 1px 6px; }
+.psql-statusbar kbd {
+  font: inherit; font-weight: 600; color: #fff; background: var(--psql-accent);
+  border-radius: 4px; padding: 1px 7px; margin-left: 6px;
+}
+
+@media (max-width: 40em) {
+  .psql-window { font-size: 11px; border-radius: 6px; }
+  .psql-body { height: clamp(18rem, calc(100vh - 25rem), 40rem); }
+}
+
+/* Phones and touch screens */
+.psql-keys {
+  display: flex; gap: 6px; padding: 6px 12px; background: var(--psql-bar); border-top: 1px solid #2d2d38;
+}
+.psql-keys[hidden] { display: none; }
+.psql-keys button {
+  flex: 1; min-height: 36px; font: inherit; font-size: 14px; color: var(--psql-fg);
+  background: #2d2d38; border: 1px solid #3a3a46; border-radius: 6px; padding: 0 8px;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.psql-keys button:active { background: var(--psql-accent); color: #fff; }
+.psql-chip-run { cursor: pointer; }
+/* Echoed input lines wrap like a terminal soft-wraps long input; results keep psql's layout. */
+.psql-echo { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 40em), (pointer: coarse) {
+  /* iOS zooms into inputs under 16px: render the input at 16px, scaled to the 11px text. */
+  .input-line { overflow: clip; }   /* clip, not hidden: hidden lets the caret scroll the prompt away */
+  #prompt { flex: none; }
+  .psql-statusbar { font-size: 11px; }
+  .psql-keys button { font-size: 12px; min-height: 32px; }
+  .psql-chip-run { min-height: 26px; padding: 0 8px; }
+  #command-input { flex: none; font-size: 16px; width: calc(100% / 0.6875);
+    transform: scale(0.6875); transform-origin: left center; }
+  .psql-chip-run { display: inline-flex; align-items: center; }
+}

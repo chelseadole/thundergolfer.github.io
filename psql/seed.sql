@@ -1,0 +1,277 @@
+-- seed.sql: the chelsea_dole database behind the psql terminal on the home page.
+--
+-- Plain PostgreSQL 19 SQL, served as-is by Jekyll (no front matter). js/psql/boot.js
+-- runs it as role "chelsea" inside database "chelsea_dole"; visitors then connect as
+-- the read-only role "visitor".
+--
+-- Sources: resume.pdf, pages/work/speaking.html, about.md, index.md, and the
+-- conference/podcast pages cited next to each row. Unknown values are NULL.
+
+SET client_min_messages = warning;
+
+-------------------------------------------------------------------------------
+-- Types
+-------------------------------------------------------------------------------
+
+CREATE DOMAIN url AS text
+  CONSTRAINT url_no_scheme CHECK (VALUE ~ '^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(/\S*)?$');
+COMMENT ON DOMAIN url IS 'A web address, without the https:// prefix';
+
+CREATE TYPE talk_format AS ENUM ('lightning', 'full_length');
+COMMENT ON TYPE talk_format IS 'Format of a talk';
+
+-------------------------------------------------------------------------------
+-- About
+-------------------------------------------------------------------------------
+
+CREATE TABLE about (
+  about_id   integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  first_name text NOT NULL,
+  last_name  text NOT NULL,
+  title      text NOT NULL,
+  location   text NOT NULL,
+  email      text NOT NULL,
+  github     url,
+  linkedin   url,
+  website    url,
+  summary    text NOT NULL
+);
+COMMENT ON TABLE about IS 'Who this database is about (one row)';
+COMMENT ON COLUMN about.summary IS 'Drawn from the resume and the About page';
+
+-- about.md and resume.pdf.
+INSERT INTO about (first_name, last_name, title, location, email, github, linkedin, website, summary) VALUES
+  ('Chelsea', 'Dole', 'Postgres Platform Lead at Citadel', 'New York City', 'chelseadole@gmail.com',
+   'github.com/chelseadole', 'linkedin.com/in/chelsea-dole', 'chelseadole.com',
+   'Postgres Platform Lead at Citadel, specializing in database infrastructure, platform engineering and running '
+   'Postgres at scale: partitioning, sharding, upgrades, containerization, and performance. Previously a database '
+   'infrastructure and backend engineer in the startup world, most recently at Brex and Coffee Meets Bagel. '
+   'Active in the Postgres open source community as a frequent conference speaker, and an organizer for '
+   'Postgres Summit US.');
+
+-------------------------------------------------------------------------------
+-- Work history
+-------------------------------------------------------------------------------
+
+CREATE TABLE employers (
+  employer_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  name        text NOT NULL UNIQUE,
+  description text NOT NULL,
+  website_url url
+);
+COMMENT ON TABLE employers IS 'Companies worked for';
+COMMENT ON COLUMN employers.description IS 'What the company does';
+
+CREATE TABLE positions (
+  position_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  employer_id integer NOT NULL REFERENCES employers,
+  title       text NOT NULL,
+  start_date  date NOT NULL,
+  end_date    date,
+  location    text NOT NULL,
+  CONSTRAINT positions_dates CHECK (end_date IS NULL OR end_date > start_date)
+);
+CREATE INDEX positions_employer_id_idx ON positions (employer_id);
+COMMENT ON TABLE positions IS 'Job titles held; a promotion is a new row';
+COMMENT ON COLUMN positions.start_date IS 'Month precision (first of the month), as on the resume';
+COMMENT ON COLUMN positions.end_date IS 'Month precision; NULL means current';
+COMMENT ON COLUMN positions.location IS 'As on the resume';
+
+INSERT INTO employers (name, description, website_url) VALUES
+  ('Zonar Systems', 'Fleet management and telematics for commercial vehicles', 'www.zonarsystems.com'),
+  ('Coffee Meets Bagel', 'Online dating app', 'coffeemeetsbagel.com'),
+  ('Brex', 'Corporate cards and spend management for businesses', 'www.brex.com'),
+  ('Citadel', 'Global hedge fund', 'www.citadel.com');
+
+-- resume.pdf; Citadel promotion month from Chelsea (Nov 2025).
+INSERT INTO positions (employer_id, title, start_date, end_date, location)
+SELECT employer_id, v.title, v.start_date::date, v.end_date::date, v.location
+FROM (VALUES
+  ('Zonar Systems',      'Software Development Engineer I',                  '2017-12-01', '2019-06-01', 'Seattle'),
+  ('Coffee Meets Bagel', 'Data Engineer II',                                 '2019-06-01', '2020-04-01', 'Remote'),
+  ('Coffee Meets Bagel', 'Data Engineer III',                                '2020-04-01', '2021-05-01', 'Remote'),
+  ('Coffee Meets Bagel', 'Senior Data Engineer (Tech Lead)',                 '2021-05-01', '2022-01-01', 'Remote'),
+  ('Brex',               'Senior Software Engineer',                         '2022-02-01', '2023-08-01', 'Remote (Seattle)'),
+  ('Brex',               'Staff Software Engineer (Tech Lead, Data Storage)', '2023-08-01', '2024-06-01', 'Remote (Seattle)'),
+  ('Citadel',            'Database Engineer',                                '2024-07-01', '2025-11-01', 'New York City'),
+  ('Citadel',            'Postgres Platform Lead',                           '2025-11-01', NULL,         'New York City')
+) AS v (employer, title, start_date, end_date, location)
+JOIN employers ON employers.name = v.employer
+ORDER BY v.start_date::date;
+
+
+-------------------------------------------------------------------------------
+-- Education
+-------------------------------------------------------------------------------
+
+CREATE TABLE education (
+  education_id   integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  institution    text NOT NULL,
+  location       text,
+  field          text NOT NULL,
+  started_year   smallint,
+  completed_year smallint NOT NULL,
+  CONSTRAINT education_years CHECK (started_year IS NULL OR started_year <= completed_year)
+);
+COMMENT ON TABLE education IS 'Schools and programs';
+
+INSERT INTO education (institution, location, field, started_year, completed_year) VALUES  -- resume.pdf
+  ('University of California, Berkeley', 'Berkeley, CA', 'Political Economy (B.A.)', 2013, 2017),
+  ('Code Fellows', 'Seattle, WA', 'Backend Software Development (Certificate)', NULL, 2017);
+
+-------------------------------------------------------------------------------
+-- Talks
+-------------------------------------------------------------------------------
+
+CREATE TABLE talks (
+  talk_id          integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  title            text NOT NULL UNIQUE,
+  format           talk_format NOT NULL,
+  duration_minutes smallint NOT NULL CHECK (duration_minutes > 0),
+  abstract         text NOT NULL,
+  presented_at     text[] NOT NULL,
+  times_presented  integer GENERATED ALWAYS AS (cardinality(presented_at)) STORED,
+  slides_url       url,
+  video_url        url
+);
+COMMENT ON TABLE talks IS 'Talks given at conferences and meetups';
+COMMENT ON COLUMN talks.title IS 'Title as on the Public Speaking page';
+COMMENT ON COLUMN talks.presented_at IS 'Events where the talk was given, as on the Public Speaking page';
+COMMENT ON COLUMN talks.times_presented IS 'Number of events in presented_at';
+COMMENT ON COLUMN talks.slides_url IS 'Slide deck';
+COMMENT ON COLUMN talks.video_url IS 'A recording of the talk';
+
+-- pages/work/speaking.html: abstracts verbatim, presented_at as listed (Seattle PUG confirmed 2024 by
+-- the meetup page). Slides from the speaking page and resume.pdf; videos from the resume and venues.
+INSERT INTO talks (title, format, duration_minutes, abstract, presented_at, slides_url, video_url) VALUES
+  ('Postgres Platform ''Best Practices'' for the Modern DBA', 'full_length', 50,
+   'A 50-minute talk about Postgres "fleet management" best practices, based on my experience building infra platforms across organizations with varying size, scale, and maturity.',
+   ARRAY['PGConf NYC 2024', 'PGConf EU 2024'],
+   NULL,
+   'www.youtube.com/watch?v=R8RBkx-ysqg'),
+  ('Breaking Up with Massive Tables via Partitioning', 'full_length', 50,
+   'A 50-minute talk about how to partition live, production-critical PostgreSQL tables while minimizing downtime.',
+   ARRAY['PGConf NYC 2023', 'PGConf EU 2023', 'Seattle PUG 2024', 'NYC PUG 2026'],
+   NULL,
+   'www.youtube.com/watch?v=TafwSuLNxe8'),
+  ('Postgres Table Bloat: Managing Your Tuple Graveyard', 'full_length', 50,
+   'A 50-minute Postgres internals talk covering MVCC, table bloat, and bloat management methods.',
+   ARRAY['SoCal Linux Expo 2023', 'Nordic PGDay 2023', 'PGDay Paris 2023', 'CitusCon 2023 (Online)', 'PASS Data Summit 2023', 'PGDay Chicago 2025'],
+   'docs.google.com/presentation/d/1N8kxPNVYLVzBaInf4lUo-DSrt8FDbctHGN8s62_T6SE/edit?usp=sharing',
+   'www.youtube.com/watch?v=gAgbzvGT6ck'),
+  ('Dreaming of Databases', 'full_length', 25,
+   'A 25-minute talk covering database history and models, and how to make educated decisions regarding database choice.',
+   ARRAY['ThaiPy Bangkok 2020'],
+   'docs.google.com/presentation/d/1xfPppxoLQMLtfKYU_vEm7SixLSx55sTy2lzBCAX_n5U/edit?usp=sharing',
+   NULL),
+  ('Going Serverless: App Engine & Cloud Functions Scaled Down', 'full_length', 30,
+   'A 30-minute talk covering definitions/use cases of serverless computing, and a live deployment of a Python app with Google Cloud App Engine and Cloud Functions using the gcloud SDK.',
+   ARRAY['Puget Sound Programming Python 2019'],
+   NULL,
+   NULL),
+  ('Configuring Postgres for Modern Hardware', 'lightning', 5,
+   'A 5-minute lightning talk covering Postgres configurations to tune for performance optimization when utilizing SSD or NVMe drives.',
+   ARRAY['PGConf EU 2022'],
+   'docs.google.com/presentation/d/1dzylrJCd0hApqJZPN8bEbgY2CX0PU8Mx133_cqEBnNU/edit?usp=sharing',
+   NULL),
+  ('Understanding Python Memory Management', 'lightning', 10,
+   'A 10-minute lightning talk about CPython''s internal memory management.',
+   ARRAY['PyLadies International Women''s Day 2021 (Online)'],
+   'docs.google.com/presentation/d/1parPmyBCMtkcPpDMfyuENnbjGTOJZDGUYatoCw4Uf4E/edit?usp=sharing',
+   'www.youtube.com/watch?v=2OU-vhb5-7M'),
+  ('pip install that-idea-you-have', 'lightning', 10,
+   '10-minute lightning talk covering how to write and publish a PyPI package, featuring the live publication of a package via the PyPI CLI.',
+   ARRAY['Puget Sound Programming Python 2018'],
+   'docs.google.com/presentation/d/19L_c3foNlxgR5tX_43dDIf_HnCEJtZ8n9B-LrUK-T0g/edit?usp=sharing',
+   'www.youtube.com/watch?v=1cUzGpzNRms');
+
+CREATE TABLE podcast_episodes (
+  podcast_episode_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  podcast            text NOT NULL,
+  episode_number     smallint,
+  title              text NOT NULL,
+  aired_on           date NOT NULL,
+  hosts              text[] NOT NULL,
+  co_guests          text[] NOT NULL DEFAULT '{}',
+  url                url NOT NULL
+);
+COMMENT ON TABLE podcast_episodes IS 'Podcast episodes appeared on as a guest';
+
+INSERT INTO podcast_episodes (podcast, episode_number, title, aired_on, hosts, co_guests, url) VALUES
+  ('Talking Postgres with Claire Giordano', 6,  -- formerly "Path To Citus Con"
+   'You''re probably already using Postgres: What you need to know',
+   '2023-08-11', ARRAY['Claire Giordano', 'Pino de Candia'], ARRAY['Floor Drees'],
+   'talkingpostgres.com/episodes/youre-probably-already-using-postgres-what-you-need-to-know-with-chelsea-dole-floor-drees'),
+  ('Postgres FM', 82, 'Bloat', '2024-01-26', ARRAY['Michael Christofides'], '{}',
+   'postgres.fm/episodes/bloat');
+
+-------------------------------------------------------------------------------
+-- Views
+-------------------------------------------------------------------------------
+
+CREATE VIEW about_brief AS
+SELECT about_id, first_name, last_name, title, location, email, github, linkedin, website,
+       'Postgres Platform Lead at Citadel, specializing in database infrastructure and running Postgres '
+       'at scale. Frequent conference speaker and organizer for Postgres Summit US.'::text AS summary
+FROM about;
+COMMENT ON VIEW about_brief IS 'about, with a shorter summary';
+
+CREATE VIEW employment_history AS
+WITH p AS (
+  SELECT p.*,
+         row_number() OVER w = 1 AS first_at_employer,
+         min(p.start_date) OVER w AS joined,
+         CASE WHEN bool_and(p.end_date IS NOT NULL) OVER w THEN max(p.end_date) OVER w END AS left_on
+  FROM positions p
+  WINDOW w AS (PARTITION BY p.employer_id ORDER BY p.start_date
+               ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)
+)
+SELECT e.name AS employer,
+       p.title,
+       p.start_date,
+       p.end_date,
+       CASE WHEN p.first_at_employer
+            THEN age(coalesce(p.left_on, current_date), p.joined) END AS time_at_company,
+       p.location,
+       CASE WHEN p.first_at_employer THEN e.description END AS about_employer
+FROM p
+JOIN employers e USING (employer_id)
+ORDER BY p.start_date;
+COMMENT ON VIEW employment_history IS 'Positions with the employer name, oldest first';
+COMMENT ON COLUMN employment_history.employer IS 'Company name';
+COMMENT ON COLUMN employment_history.title IS 'Job title; a promotion is a new row';
+COMMENT ON COLUMN employment_history.start_date IS 'Month precision, as on the resume';
+COMMENT ON COLUMN employment_history.end_date IS 'Month precision; NULL means current';
+COMMENT ON COLUMN employment_history.time_at_company IS 'Total time at the company across all positions (first row per employer)';
+COMMENT ON COLUMN employment_history.location IS 'As on the resume';
+COMMENT ON COLUMN employment_history.about_employer IS 'What the company does (first row per employer)';
+
+CREATE VIEW current_position AS
+SELECT e.name AS employer,
+       p.title,
+       p.start_date AS role_start,
+       (SELECT min(start_date) FROM positions WHERE employer_id = p.employer_id) AS company_start,
+       p.location
+FROM positions p
+JOIN employers e USING (employer_id)
+WHERE p.end_date IS NULL;
+COMMENT ON VIEW current_position IS 'The position with no end date';
+COMMENT ON COLUMN current_position.role_start IS 'First day in the current title';
+COMMENT ON COLUMN current_position.company_start IS 'First day at the company';
+
+CREATE VIEW recorded_talks AS
+SELECT title, presented_at, video_url
+FROM talks
+WHERE video_url IS NOT NULL
+ORDER BY talk_id;
+COMMENT ON VIEW recorded_talks IS 'Talks with a video recording';
+
+-------------------------------------------------------------------------------
+-- Privileges and statistics
+-------------------------------------------------------------------------------
+
+REVOKE ALL ON SCHEMA public FROM PUBLIC;
+GRANT USAGE ON SCHEMA public TO visitor;
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO visitor;
+
+ANALYZE;

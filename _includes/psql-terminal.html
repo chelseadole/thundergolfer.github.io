@@ -1,0 +1,42 @@
+{%- comment -%}
+  psql 19 terminal running against PostgreSQL in the browser.
+  Data: psql/seed.sql. JS: js/psql/terminal.js (ES module; PGlite from jsDelivr).
+{%- endcomment -%}
+<link rel="stylesheet" href="{{ '/css/psql.css' | prepend: site.baseurl }}">
+
+<noscript><style>.psql-window{display:none}</style></noscript>
+<section class="psql-window" aria-label="Interactive résumé: a psql terminal">
+  <div class="psql-titlebar">
+    <div class="psql-buttons" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div class="psql-title"><span class="psql-dbname">chelsea_dole</span> &mdash; psql</div>
+    <div class="psql-titlebar-spacer"></div>
+  </div>
+
+  <div class="psql-body" id="terminal" data-preload="SELECT * FROM about \g (format=wrapped expanded=on)"
+       data-preload-phone="SELECT * FROM about_brief \g (format=wrapped expanded=on)">
+    <div id="output" aria-live="polite"></div>
+    <div class="input-line" id="input-line">
+      <span id="prompt">chelsea_dole=&gt; </span>
+      <input type="text" id="command-input" autocomplete="off" autocorrect="off"
+             autocapitalize="off" spellcheck="false" aria-label="SQL query"
+             placeholder="Type a query, or help">
+      <div class="autocomplete" id="autocomplete"></div>
+    </div>
+  </div>
+
+  <div class="psql-keys" id="psql-keys" hidden>
+    <button type="button" data-key="tab">Tab</button>
+    <button type="button" data-key="up" aria-label="Previous command">&uarr;</button>
+    <button type="button" data-key="down" aria-label="Next command">&darr;</button>
+    <button type="button" data-key="ctrlc" aria-label="Control C">Ctrl-C</button>
+  </div>
+
+  <div class="psql-statusbar">
+    <span class="psql-tag">read-only</span>
+    <span class="psql-hints">Try <kbd data-run="\dt">\dt</kbd> tables <kbd data-run="\dv">\dv</kbd> views
+      <kbd data-run="\dT">\dT</kbd> types <kbd data-run="\d positions">\d name</kbd> describe
+      <kbd>Tab</kbd> completes <kbd data-run="help">help</kbd></span>
+  </div>
+</section>
+
+<script type="module" src="{{ '/js/psql/terminal.js' | prepend: site.baseurl }}"></script>

@@ -51,7 +51,8 @@ plugins:
   - jekyll-paginate
   - jekyll-sitemap
 # https://github.com/jekyll/jekyll/issues/2938
-exclude: [vendor]
+# Listing exclude replaces Jekyll's defaults, so they are repeated here.
+exclude: [vendor, Gemfile, Gemfile.lock, node_modules, package.json, package-lock.json, tools]
 
 collections_dir: collections
 collections:
