@@ -157,12 +157,14 @@ CREATE TABLE talks (
   community        community NOT NULL,
   abstract         text NOT NULL,
   presented_at     text[] NOT NULL,
+  times_presented  integer GENERATED ALWAYS AS (cardinality(presented_at)) STORED,
   slides_url       url,
   video_url        url
 );
 COMMENT ON TABLE talks IS 'Talks given at conferences and meetups';
 COMMENT ON COLUMN talks.title IS 'Title as on the Public Speaking page';
 COMMENT ON COLUMN talks.presented_at IS 'Events where the talk was given, as on the Public Speaking page';
+COMMENT ON COLUMN talks.times_presented IS 'Number of events in presented_at';
 COMMENT ON COLUMN talks.slides_url IS 'Slide deck';
 COMMENT ON COLUMN talks.video_url IS 'A recording of the talk';
 
