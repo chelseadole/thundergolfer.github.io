@@ -100,16 +100,37 @@ function complete() {
   lastTab = now;
 }
 
+// Make http(s) URLs and email addresses in output clickable. The text itself is
+// unchanged, so the terminal still shows exactly what psql printed.
+const LINK_RE = /https?:\/\/[^\s|"'<>{},]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+
+function appendText(el, text) {
+  let last = 0;
+  for (const m of text.matchAll(LINK_RE)) {
+    let url = m[0].replace(/[.;:)]+$/, '');
+    if (m.index > last) el.append(text.slice(last, m.index));
+    const a = document.createElement('a');
+    a.className = 'terminal-link';
+    a.href = url.includes('@') && !url.startsWith('http') ? 'mailto:' + url : url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.textContent = url;
+    el.append(a);
+    last = m.index + url.length;
+  }
+  if (last < text.length) el.append(text.slice(last));
+}
+
 function write(text, stream) {
   if (!text) return;
   const last = output.lastElementChild;
   if (last && last.dataset.stream === stream && !last.dataset.closed) {
-    last.textContent += text;
+    appendText(last, text);
   } else {
     const span = document.createElement('span');
     span.className = stream === 'err' ? 'psql-err' : 'psql-out';
     span.dataset.stream = stream;
-    span.textContent = text;
+    appendText(span, text);
     output.appendChild(span);
   }
   scroll();
