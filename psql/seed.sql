@@ -14,8 +14,8 @@ SET client_min_messages = warning;
 -------------------------------------------------------------------------------
 
 CREATE DOMAIN url AS text
-  CONSTRAINT url_scheme CHECK (VALUE ~ '^https?://');
-COMMENT ON DOMAIN url IS 'An absolute http(s) URL';
+  CONSTRAINT url_no_scheme CHECK (VALUE ~ '^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(/\S*)?$');
+COMMENT ON DOMAIN url IS 'A web address, without the https:// prefix';
 
 CREATE TYPE talk_format AS ENUM ('lightning', 'full_length');
 COMMENT ON TYPE talk_format IS 'Format of a talk';
@@ -42,7 +42,7 @@ COMMENT ON COLUMN about.summary IS 'Drawn from the resume and the About page';
 -- about.md and resume.pdf.
 INSERT INTO about (first_name, last_name, title, location, email, github, linkedin, website, summary) VALUES
   ('Chelsea', 'Dole', 'Postgres Platform Lead at Citadel', 'New York City', 'chelseadole@gmail.com',
-   'https://github.com/chelseadole', 'https://linkedin.com/in/chelsea-dole', 'https://chelseadole.com',
+   'github.com/chelseadole', 'linkedin.com/in/chelsea-dole', 'chelseadole.com',
    'Postgres Platform Lead at Citadel, specializing in database infrastructure, platform engineering and running '
    'Postgres at scale: partitioning, sharding, upgrades, containerization, and performance. Previously a database '
    'infrastructure and backend engineer in the startup world, most recently at Brex and Coffee Meets Bagel. '
@@ -78,10 +78,10 @@ COMMENT ON COLUMN positions.end_date IS 'Month precision; NULL means current';
 COMMENT ON COLUMN positions.location IS 'As on the resume';
 
 INSERT INTO employers (name, description, website_url) VALUES
-  ('Zonar Systems', 'Fleet management and telematics for commercial vehicles', 'https://www.zonarsystems.com'),
-  ('Coffee Meets Bagel', 'Online dating app', 'https://coffeemeetsbagel.com'),
-  ('Brex', 'Corporate cards and spend management for businesses', 'https://www.brex.com'),
-  ('Citadel', 'Global hedge fund', 'https://www.citadel.com');
+  ('Zonar Systems', 'Fleet management and telematics for commercial vehicles', 'www.zonarsystems.com'),
+  ('Coffee Meets Bagel', 'Online dating app', 'coffeemeetsbagel.com'),
+  ('Brex', 'Corporate cards and spend management for businesses', 'www.brex.com'),
+  ('Citadel', 'Global hedge fund', 'www.citadel.com');
 
 -- resume.pdf; Citadel promotion month from Chelsea (Nov 2025).
 INSERT INTO positions (employer_id, title, start_date, end_date, location)
@@ -148,21 +148,21 @@ INSERT INTO talks (title, format, duration_minutes, abstract, presented_at, slid
    'A 50-minute talk about Postgres "fleet management" best practices, based on my experience building infra platforms across organizations with varying size, scale, and maturity.',
    ARRAY['PGConf NYC 2024', 'PGConf EU 2024'],
    NULL,
-   'https://www.youtube.com/watch?v=R8RBkx-ysqg'),
+   'www.youtube.com/watch?v=R8RBkx-ysqg'),
   ('Breaking Up with Massive Tables via Partitioning', 'full_length', 50,
    'A 50-minute talk about how to partition live, production-critical PostgreSQL tables while minimizing downtime.',
    ARRAY['PGConf NYC 2023', 'PGConf EU 2023', 'Seattle PUG 2024', 'NYC PUG 2026'],
    NULL,
-   'https://www.youtube.com/watch?v=TafwSuLNxe8'),
+   'www.youtube.com/watch?v=TafwSuLNxe8'),
   ('Postgres Table Bloat: Managing Your Tuple Graveyard', 'full_length', 50,
    'A 50-minute Postgres internals talk covering MVCC, table bloat, and bloat management methods.',
    ARRAY['SoCal Linux Expo 2023', 'Nordic PGDay 2023', 'PGDay Paris 2023', 'CitusCon 2023 (Online)', 'PASS Data Summit 2023', 'PGDay Chicago 2025'],
-   'https://docs.google.com/presentation/d/1N8kxPNVYLVzBaInf4lUo-DSrt8FDbctHGN8s62_T6SE/edit?usp=sharing',
-   'https://www.youtube.com/watch?v=gAgbzvGT6ck'),
+   'docs.google.com/presentation/d/1N8kxPNVYLVzBaInf4lUo-DSrt8FDbctHGN8s62_T6SE/edit?usp=sharing',
+   'www.youtube.com/watch?v=gAgbzvGT6ck'),
   ('Dreaming of Databases', 'full_length', 25,
    'A 25-minute talk covering database history and models, and how to make educated decisions regarding database choice.',
    ARRAY['ThaiPy Bangkok 2020'],
-   'https://docs.google.com/presentation/d/1xfPppxoLQMLtfKYU_vEm7SixLSx55sTy2lzBCAX_n5U/edit?usp=sharing',
+   'docs.google.com/presentation/d/1xfPppxoLQMLtfKYU_vEm7SixLSx55sTy2lzBCAX_n5U/edit?usp=sharing',
    NULL),
   ('Going Serverless: App Engine & Cloud Functions Scaled Down', 'full_length', 30,
    'A 30-minute talk covering definitions/use cases of serverless computing, and a live deployment of a Python app with Google Cloud App Engine and Cloud Functions using the gcloud SDK.',
@@ -172,18 +172,18 @@ INSERT INTO talks (title, format, duration_minutes, abstract, presented_at, slid
   ('Configuring Postgres for Modern Hardware', 'lightning', 5,
    'A 5-minute lightning talk covering Postgres configurations to tune for performance optimization when utilizing SSD or NVMe drives.',
    ARRAY['PGConf EU 2022'],
-   'https://docs.google.com/presentation/d/1dzylrJCd0hApqJZPN8bEbgY2CX0PU8Mx133_cqEBnNU/edit?usp=sharing',
+   'docs.google.com/presentation/d/1dzylrJCd0hApqJZPN8bEbgY2CX0PU8Mx133_cqEBnNU/edit?usp=sharing',
    NULL),
   ('Understanding Python Memory Management', 'lightning', 10,
    'A 10-minute lightning talk about CPython''s internal memory management.',
    ARRAY['PyLadies International Women''s Day 2021 (Online)'],
-   'https://docs.google.com/presentation/d/1parPmyBCMtkcPpDMfyuENnbjGTOJZDGUYatoCw4Uf4E/edit?usp=sharing',
-   'https://www.youtube.com/watch?v=2OU-vhb5-7M'),
+   'docs.google.com/presentation/d/1parPmyBCMtkcPpDMfyuENnbjGTOJZDGUYatoCw4Uf4E/edit?usp=sharing',
+   'www.youtube.com/watch?v=2OU-vhb5-7M'),
   ('pip install that-idea-you-have', 'lightning', 10,
    '10-minute lightning talk covering how to write and publish a PyPI package, featuring the live publication of a package via the PyPI CLI.',
    ARRAY['Puget Sound Programming Python 2018'],
-   'https://docs.google.com/presentation/d/19L_c3foNlxgR5tX_43dDIf_HnCEJtZ8n9B-LrUK-T0g/edit?usp=sharing',
-   'https://www.youtube.com/watch?v=1cUzGpzNRms');
+   'docs.google.com/presentation/d/19L_c3foNlxgR5tX_43dDIf_HnCEJtZ8n9B-LrUK-T0g/edit?usp=sharing',
+   'www.youtube.com/watch?v=1cUzGpzNRms');
 
 CREATE TABLE podcast_episodes (
   podcast_episode_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -201,13 +201,20 @@ INSERT INTO podcast_episodes (podcast, episode_number, title, aired_on, hosts, c
   ('Talking Postgres with Claire Giordano', 6,  -- formerly "Path To Citus Con"
    'You''re probably already using Postgres: What you need to know',
    '2023-08-11', ARRAY['Claire Giordano', 'Pino de Candia'], ARRAY['Floor Drees'],
-   'https://talkingpostgres.com/episodes/youre-probably-already-using-postgres-what-you-need-to-know-with-chelsea-dole-floor-drees'),
+   'talkingpostgres.com/episodes/youre-probably-already-using-postgres-what-you-need-to-know-with-chelsea-dole-floor-drees'),
   ('Postgres FM', 82, 'Bloat', '2024-01-26', ARRAY['Michael Christofides'], '{}',
-   'https://postgres.fm/episodes/bloat');
+   'postgres.fm/episodes/bloat');
 
 -------------------------------------------------------------------------------
 -- Views
 -------------------------------------------------------------------------------
+
+CREATE VIEW about_brief AS
+SELECT about_id, first_name, last_name, title, location, email, github, linkedin, website,
+       'Postgres Platform Lead at Citadel, specializing in database infrastructure and running Postgres '
+       'at scale. Frequent conference speaker and organizer for Postgres Summit US.'::text AS summary
+FROM about;
+COMMENT ON VIEW about_brief IS 'about, with a shorter summary';
 
 CREATE VIEW employment_history AS
 WITH p AS (

@@ -102,7 +102,7 @@ function complete() {
 
 // Make http(s) URLs and email addresses in output clickable. The text itself is
 // unchanged, so the terminal still shows exactly what psql printed.
-const LINK_RE = /https?:\/\/[^\s|"'<>{},]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+const LINK_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|https?:\/\/[^\s|"'<>{},]+|\b(?:[A-Za-z0-9-]+\.)+(?:com|org|net|io|dev|us|eu|fm|co|edu|be)(?:\/[^\s|"'<>{},]*)?/g;
 
 function appendText(el, text) {
   let last = 0;
@@ -111,7 +111,7 @@ function appendText(el, text) {
     if (m.index > last) el.append(text.slice(last, m.index));
     const a = document.createElement('a');
     a.className = 'terminal-link';
-    a.href = url.includes('@') && !url.startsWith('http') ? 'mailto:' + url : url;
+    a.href = /^https?:\/\//.test(url) ? url : url.includes('@') && !url.includes('/') ? 'mailto:' + url : 'https://' + url;
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
     a.textContent = url;
@@ -205,7 +205,7 @@ function newSession() {
   write(psql.banner(), 'out');
   histIndex = psql.history.length;
   // Optional query to run on start, typed at the prompt like any other input.
-  const preload = body.dataset.preload;
+  const preload = (isPhone && body.dataset.preloadPhone) || body.dataset.preload;
   if (preload) {
     echo(psql.prompt(), preload);
     run(preload);
