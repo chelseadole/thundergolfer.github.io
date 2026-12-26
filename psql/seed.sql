@@ -241,11 +241,17 @@ COMMENT ON COLUMN employment_history.location IS 'As on the resume';
 COMMENT ON COLUMN employment_history.about_employer IS 'What the company does (first row per employer)';
 
 CREATE VIEW current_position AS
-SELECT e.name AS employer, p.title, p.start_date, p.location
+SELECT e.name AS employer,
+       p.title,
+       p.start_date AS role_start,
+       (SELECT min(start_date) FROM positions WHERE employer_id = p.employer_id) AS company_start,
+       p.location
 FROM positions p
 JOIN employers e USING (employer_id)
 WHERE p.end_date IS NULL;
 COMMENT ON VIEW current_position IS 'The position with no end date';
+COMMENT ON COLUMN current_position.role_start IS 'First day in the current title';
+COMMENT ON COLUMN current_position.company_start IS 'First day at the company';
 
 CREATE VIEW recorded_talks AS
 SELECT title, presented_at, video_url
