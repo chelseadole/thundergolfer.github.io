@@ -232,6 +232,13 @@ INSERT INTO podcast_episodes (show, episode_number, title, aired_on, hosts, co_g
 -- Views
 -------------------------------------------------------------------------------
 
+CREATE VIEW employment_history AS
+SELECT e.name AS employer, p.title, p.start_date, p.end_date, p.location
+FROM positions p
+JOIN employers e USING (employer_id)
+ORDER BY p.start_date;
+COMMENT ON VIEW employment_history IS 'Positions with the employer name, oldest first';
+
 CREATE VIEW current_position AS
 SELECT e.name AS employer, p.title, p.start_date, p.location
 FROM positions p
