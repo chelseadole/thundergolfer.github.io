@@ -17,9 +17,6 @@ CREATE DOMAIN url AS text
   CONSTRAINT url_scheme CHECK (VALUE ~ '^https?://');
 COMMENT ON DOMAIN url IS 'An absolute http(s) URL';
 
-CREATE TYPE work_arrangement AS ENUM ('onsite', 'remote');
-COMMENT ON TYPE work_arrangement IS 'Where the work was done';
-
 CREATE TYPE credential_kind AS ENUM ('bachelors', 'certificate');
 COMMENT ON TYPE credential_kind IS 'Kind of credential earned';
 
@@ -67,19 +64,17 @@ CREATE TABLE positions (
   position_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   employer_id integer NOT NULL REFERENCES employers,
   title       text NOT NULL,
-  tenure      daterange NOT NULL,
-  location    text,
-  arrangement work_arrangement NOT NULL,
-  CONSTRAINT positions_tenure_month_aligned CHECK (
-    extract(day FROM lower(tenure)) = 1
-    AND (upper_inf(tenure) OR extract(day FROM upper(tenure)) = 1)),
-  CONSTRAINT positions_no_overlap EXCLUDE USING gist (tenure WITH &&)
+  start_date  date NOT NULL,
+  end_date    date,
+  location    text NOT NULL,
+  CONSTRAINT positions_dates CHECK (end_date IS NULL OR end_date > start_date),
+  CONSTRAINT positions_no_overlap EXCLUDE USING gist (daterange(start_date, end_date) WITH &&)
 );
 CREATE INDEX positions_employer_id_idx ON positions (employer_id);
 COMMENT ON TABLE positions IS 'Job titles held; a promotion is a new row';
-COMMENT ON COLUMN positions.location IS 'City, if the resume names one';
-COMMENT ON COLUMN positions.tenure IS
-  'Month precision: [first day of start month, first day of the month the next role began); unbounded above = current';
+COMMENT ON COLUMN positions.start_date IS 'Month precision (first of the month), as on the resume';
+COMMENT ON COLUMN positions.end_date IS 'Month precision; NULL means current';
+COMMENT ON COLUMN positions.location IS 'As on the resume';
 
 CREATE TABLE highlights (
   highlight_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -96,18 +91,18 @@ INSERT INTO employers (name, website_url) VALUES
   ('Citadel', 'https://www.citadel.com');
 
 -- resume.pdf; Citadel promotion month from Chelsea (Nov 2025).
-INSERT INTO positions (employer_id, title, tenure, location, arrangement)
-SELECT employer_id, v.title, v.tenure::daterange, v.location::text, v.arrangement::work_arrangement
+INSERT INTO positions (employer_id, title, start_date, end_date, location)
+SELECT employer_id, v.title, v.start_date::date, v.end_date::date, v.location
 FROM (VALUES
-  ('Zonar Systems',      'Software Development Engineer I',                  '[2017-12-01,2019-06-01)', 'Seattle',       'onsite'),
-  ('Coffee Meets Bagel', 'Data Engineer II',                                 '[2019-06-01,2020-04-01)', NULL,            'remote'),
-  ('Coffee Meets Bagel', 'Data Engineer III',                                '[2020-04-01,2021-05-01)', NULL,            'remote'),
-  ('Coffee Meets Bagel', 'Senior Data Engineer (Tech Lead)',                 '[2021-05-01,2022-01-01)', NULL,            'remote'),
-  ('Brex',               'Senior Software Engineer',                         '[2022-02-01,2023-08-01)', 'Seattle',       'remote'),
-  ('Brex',               'Staff Software Engineer (Tech Lead, Data Storage)', '[2023-08-01,2024-06-01)', 'Seattle',       'remote'),
-  ('Citadel',            'Database Engineer',                                '[2024-07-01,2025-11-01)', 'New York City', 'onsite'),
-  ('Citadel',            'Postgres Platform Lead',                           '[2025-11-01,)',           'New York City', 'onsite')
-) AS v (employer, title, tenure, location, arrangement)
+  ('Zonar Systems',      'Software Development Engineer I',                  '2017-12-01', '2019-06-01', 'Seattle'),
+  ('Coffee Meets Bagel', 'Data Engineer II',                                 '2019-06-01', '2020-04-01', 'Remote'),
+  ('Coffee Meets Bagel', 'Data Engineer III',                                '2020-04-01', '2021-05-01', 'Remote'),
+  ('Coffee Meets Bagel', 'Senior Data Engineer (Tech Lead)',                 '2021-05-01', '2022-01-01', 'Remote'),
+  ('Brex',               'Senior Software Engineer',                         '2022-02-01', '2023-08-01', 'Remote (Seattle)'),
+  ('Brex',               'Staff Software Engineer (Tech Lead, Data Storage)', '2023-08-01', '2024-06-01', 'Remote (Seattle)'),
+  ('Citadel',            'Database Engineer',                                '2024-07-01', '2025-11-01', 'New York City'),
+  ('Citadel',            'Postgres Platform Lead',                           '2025-11-01', NULL,         'New York City')
+) AS v (employer, title, start_date, end_date, location)
 JOIN employers ON employers.name = v.employer;
 
 -- resume.pdf, verbatim.
@@ -237,11 +232,11 @@ INSERT INTO podcast_episodes (show, episode_number, title, aired_on, hosts, co_g
 -------------------------------------------------------------------------------
 
 CREATE VIEW current_position AS
-SELECT e.name AS employer, p.title, lower(p.tenure) AS started_on, p.location
+SELECT e.name AS employer, p.title, p.start_date, p.location
 FROM positions p
 JOIN employers e USING (employer_id)
-WHERE upper_inf(p.tenure);
-COMMENT ON VIEW current_position IS 'The position whose tenure has no end';
+WHERE p.end_date IS NULL;
+COMMENT ON VIEW current_position IS 'The position with no end date';
 
 CREATE VIEW recorded_talks AS
 SELECT title, presented_at, video_url
