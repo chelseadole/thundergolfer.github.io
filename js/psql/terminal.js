@@ -38,6 +38,67 @@ const SEED_URL = new URL('../../psql/seed.sql', import.meta.url).href;
 let body, output, inputLine, promptEl, input;
 let client = null, psql = null, started = false, queue = Promise.resolve();
 let histIndex = 0;
+let completions = null, lastTab = 0;
+
+// Tab completion: backslash commands, schema objects and columns, SQL keywords.
+// A simplified readline-style completer, not a port of psql's tab-complete.c.
+const SLASH = ['\\a', '\\C', '\\c', '\\conninfo', '\\copyright', '\\d', '\\d+', '\\da', '\\dD', '\\df',
+  '\\di', '\\dn', '\\dp', '\\ds', '\\dt', '\\dt+', '\\dT', '\\du', '\\dv', '\\dv+', '\\dx', '\\dconfig',
+  '\\echo', '\\encoding', '\\errverbose', '\\f', '\\g', '\\gdesc', '\\gexec', '\\gset', '\\gx', '\\h',
+  '\\H', '\\if', '\\elif', '\\else', '\\endif', '\\l', '\\l+', '\\p', '\\pset', '\\q', '\\qecho',
+  '\\r', '\\s', '\\set', '\\sf', '\\sv', '\\t', '\\T', '\\timing', '\\unset', '\\warn', '\\x', '\\z', '\\?'];
+const KEYWORDS = ['ALL', 'AND', 'ANALYZE', 'ARRAY', 'AS', 'ASC', 'BEGIN', 'BETWEEN', 'BY', 'CASE', 'CAST', 'COMMIT',
+  'COUNT', 'CROSS', 'CURRENT_DATE', 'DESC', 'DISTINCT', 'ELSE', 'END', 'EXCEPT', 'EXISTS', 'EXPLAIN', 'EXTRACT',
+  'FALSE', 'FILTER', 'FROM', 'FULL', 'GROUP', 'HAVING', 'ILIKE', 'IN', 'INNER', 'INTERSECT', 'INTERVAL', 'IS', 'JOIN',
+  'LATERAL', 'LEFT', 'LIKE', 'LIMIT', 'NOT', 'NULL', 'NULLS', 'OFFSET', 'ON', 'OR', 'ORDER', 'OUTER', 'OVER',
+  'PARTITION', 'RIGHT', 'ROLLBACK', 'SELECT', 'SET', 'SHOW', 'TABLE', 'THEN', 'TRUE', 'UNION', 'UNNEST', 'USING',
+  'VALUES', 'WHEN', 'WHERE', 'WINDOW', 'WITH'];
+
+async function loadCompletions() {
+  const r = await client.exec(
+    "SELECT c.relname FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace " +
+    "WHERE n.nspname = 'public' AND c.relkind IN ('r','v','m','p') " +
+    "UNION SELECT DISTINCT a.attname FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid = a.attrelid " +
+    "JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace " +
+    "WHERE n.nspname = 'public' AND c.relkind IN ('r','v','m','p') AND a.attnum > 0 AND NOT a.attisdropped");
+  const names = r.results && r.results[0] && r.results[0].rows ? r.results[0].rows.map((row) => row[0]) : [];
+  completions = names;
+}
+
+function complete() {
+  const pos = input.selectionStart;
+  const before = input.value.slice(0, pos);
+  const m = /(\\[A-Za-z+?]*|[A-Za-z_][A-Za-z0-9_$]*)$/.exec(before);
+  const word = m ? m[1] : '';
+  let pool;
+  if (word.startsWith('\\')) pool = SLASH;
+  else {
+    const lower = word === word.toLowerCase();
+    pool = [...(completions || []), ...KEYWORDS.map((k) => (lower && word ? k.toLowerCase() : k))];
+  }
+  const matches = [...new Set(pool.filter((c) => c.toLowerCase().startsWith(word.toLowerCase())))].sort();
+  if (!matches.length) return;
+  const insert = (text) => {
+    input.value = before.slice(0, before.length - word.length) + text + input.value.slice(pos);
+    const at = before.length - word.length + text.length;
+    input.setSelectionRange(at, at);
+  };
+  if (matches.length === 1) { insert(matches[0] + ' '); return; }
+  let prefix = matches[0];
+  for (const c of matches) while (!c.toLowerCase().startsWith(prefix.toLowerCase())) prefix = prefix.slice(0, -1);
+  const now = Date.now();
+  if (prefix.length > word.length) { insert(matches.find((c) => c.length >= prefix.length).slice(0, prefix.length)); lastTab = now; return; }
+  if (now - lastTab < 1500) {
+    // second Tab: list candidates in columns, like readline
+    const w = Math.max(...matches.map((c) => c.length)) + 2;
+    const per = Math.max(1, Math.floor(termColumns() / w));
+    let out = '';
+    matches.forEach((c, i) => { out += c.padEnd(w); if ((i + 1) % per === 0) out = out.trimEnd() + '\n'; });
+    echo(promptEl.textContent, input.value);
+    note(out.trimEnd() + '\n');
+  }
+  lastTab = now;
+}
 
 function write(text, stream) {
   if (!text) return;
@@ -101,6 +162,7 @@ async function start() {
     client = new PsqlWorkerClient({ workerUrl: new URL('./worker.js', import.meta.url) });
     await client.start({ seedUrl: SEED_URL });
     newSession();
+    loadCompletions().catch(() => {});
   } catch (e) {
     console.error(e);
     note('Could not start the in-browser database (it is loaded from a CDN).\nCheck your connection and reload to try again.\n');
@@ -136,6 +198,7 @@ function onKey(e) {
     if (e.key === 'Enter' && client) { e.preventDefault(); output.textContent = ''; newSession(); }
     return;
   }
+  if (e.key === 'Tab') { e.preventDefault(); complete(); return; }
   if (e.key === 'Enter') {
     e.preventDefault();
     const line = input.value;
