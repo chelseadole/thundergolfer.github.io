@@ -172,6 +172,9 @@ async function start() {
 function newSession() {
   psql = new Psql({ conn: client, write });
   psql.popt.termColumns = termColumns();
+  // Like a ~/.psqlrc containing "\pset format wrapped": long values wrap to the
+  // terminal width (in \x mode too) instead of scrolling sideways.
+  psql.popt.format = 'wrapped';
   write(psql.banner(), 'out');
   histIndex = psql.history.length;
   // Optional query to run on start, typed at the prompt like any other input.
