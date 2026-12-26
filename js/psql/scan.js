@@ -300,7 +300,7 @@ export class PsqlScanner {
     this._getVariable = opts.getVariable || (() => undefined);
     this._isActive = opts.isActive || (() => true);
     this._onBacktick = opts.onBacktick || null;
-    this._log = opts.log || ((level, msg) => console.warn(`${level}: ${msg}`));
+    this._log = opts.log || (() => {});
     this.stdStrings = opts.stdStrings !== undefined ? !!opts.stdStrings : true;
     this.singleLine = !!opts.singleLine;
 

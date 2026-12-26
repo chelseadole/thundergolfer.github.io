@@ -184,8 +184,7 @@ async function start() {
     await client.start({ seedUrl: SEED_URL });
     newSession();
     loadCompletions().catch(() => {});
-  } catch (e) {
-    console.error(e);
+  } catch {
     note('Could not start the in-browser database (it is loaded from a CDN).\nCheck your connection and reload to try again.\n');
   }
 }
