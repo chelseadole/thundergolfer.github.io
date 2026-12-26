@@ -236,24 +236,27 @@ INSERT INTO podcast_episodes (show, episode_number, title, aired_on, hosts, co_g
 
 CREATE VIEW employment_history AS
 SELECT e.name AS employer,
-       p.title,
-       p.start_date,
-       p.end_date,
-       age(coalesce(p.end_date, current_date), p.start_date) AS duration,
-       p.location,
-       CASE WHEN row_number() OVER (PARTITION BY p.employer_id ORDER BY p.start_date) = 1
-            THEN e.description END AS about_employer
+       array_agg(p.title || ' (' || to_char(p.start_date, 'Mon YYYY') || ' - '
+                 || coalesce(to_char(p.end_date, 'Mon YYYY'), 'present') || ')'
+                 ORDER BY p.start_date) AS positions,
+       min(p.start_date) AS start_date,
+       CASE WHEN bool_and(p.end_date IS NOT NULL) THEN max(p.end_date) END AS end_date,
+       age(CASE WHEN bool_and(p.end_date IS NOT NULL) THEN max(p.end_date) ELSE current_date END,
+           min(p.start_date)) AS duration,
+       min(p.location) AS location,
+       e.description AS about_employer
 FROM positions p
 JOIN employers e USING (employer_id)
-ORDER BY p.start_date;
-COMMENT ON VIEW employment_history IS 'Positions with the employer name, oldest first';
+GROUP BY e.employer_id
+ORDER BY min(p.start_date);
+COMMENT ON VIEW employment_history IS 'One row per employer, oldest first; positions lists every title held there';
 COMMENT ON COLUMN employment_history.employer IS 'Company name';
-COMMENT ON COLUMN employment_history.title IS 'Job title; a promotion is a new row';
-COMMENT ON COLUMN employment_history.start_date IS 'Month precision, as on the resume';
-COMMENT ON COLUMN employment_history.end_date IS 'Month precision; NULL means current';
-COMMENT ON COLUMN employment_history.duration IS 'Time in the role; still counting for the current one';
+COMMENT ON COLUMN employment_history.positions IS 'Each title with its dates, in order; a promotion is a new entry';
+COMMENT ON COLUMN employment_history.start_date IS 'First day at the company (month precision)';
+COMMENT ON COLUMN employment_history.end_date IS 'Last day at the company; NULL means current';
+COMMENT ON COLUMN employment_history.duration IS 'Total time at the company across all positions';
 COMMENT ON COLUMN employment_history.location IS 'As on the resume';
-COMMENT ON COLUMN employment_history.about_employer IS 'What the company does, on the first role at each employer';
+COMMENT ON COLUMN employment_history.about_employer IS 'What the company does';
 
 CREATE VIEW current_position AS
 SELECT e.name AS employer, p.title, p.start_date, p.location
