@@ -74,15 +74,17 @@
 
 .psql-statusbar {
   display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: space-between;
-  background: var(--psql-bar); padding: 6px 12px; color: var(--psql-dim); font-size: 11px;
+  align-items: center;
+  background: var(--psql-bar); padding: 8px 12px; color: var(--psql-fg); font-size: 13px;
 }
+.psql-hints { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .psql-tag { background: #3a3a46; color: var(--psql-fg); border-radius: 4px; padding: 1px 6px; }
 .psql-statusbar kbd {
-  font: inherit; color: var(--psql-fg); background: #2d2d38; border-radius: 3px; padding: 0 4px;
+  font: inherit; font-weight: 600; color: #fff; background: var(--psql-accent);
+  border-radius: 4px; padding: 1px 7px; margin-left: 6px;
 }
 
 @media (max-width: 40em) {
   .psql-window { font-size: 12px; border-radius: 6px; }
   .psql-body { height: 22rem; }
-  .psql-hints { display: none; }
 }

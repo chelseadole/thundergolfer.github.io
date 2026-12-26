@@ -56,9 +56,11 @@ INSERT INTO profile (name, headline, location, email, github_url, linkedin_url, 
 CREATE TABLE employers (
   employer_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   name        text NOT NULL UNIQUE,
+  description text NOT NULL,
   website_url url
 );
 COMMENT ON TABLE employers IS 'Companies worked for';
+COMMENT ON COLUMN employers.description IS 'What the company does';
 
 CREATE TABLE positions (
   position_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -84,11 +86,11 @@ CREATE TABLE highlights (
 CREATE INDEX highlights_employer_id_idx ON highlights (employer_id);
 COMMENT ON TABLE highlights IS 'Resume bullet points (they apply to all positions at an employer)';
 
-INSERT INTO employers (name, website_url) VALUES
-  ('Zonar Systems', 'https://www.zonarsystems.com'),
-  ('Coffee Meets Bagel', 'https://coffeemeetsbagel.com'),
-  ('Brex', 'https://www.brex.com'),
-  ('Citadel', 'https://www.citadel.com');
+INSERT INTO employers (name, description, website_url) VALUES
+  ('Zonar Systems', 'Fleet management and telematics for commercial vehicles', 'https://www.zonarsystems.com'),
+  ('Coffee Meets Bagel', 'Online dating app', 'https://coffeemeetsbagel.com'),
+  ('Brex', 'Corporate cards and spend management for businesses', 'https://www.brex.com'),
+  ('Citadel', 'Global alternative investment firm', 'https://www.citadel.com');
 
 -- resume.pdf; Citadel promotion month from Chelsea (Nov 2025).
 INSERT INTO positions (employer_id, title, start_date, end_date, location)
@@ -233,11 +235,25 @@ INSERT INTO podcast_episodes (show, episode_number, title, aired_on, hosts, co_g
 -------------------------------------------------------------------------------
 
 CREATE VIEW employment_history AS
-SELECT e.name AS employer, p.title, p.start_date, p.end_date, p.location
+SELECT e.name AS employer,
+       p.title,
+       p.start_date,
+       p.end_date,
+       age(coalesce(p.end_date, current_date), p.start_date) AS duration,
+       p.location,
+       CASE WHEN row_number() OVER (PARTITION BY p.employer_id ORDER BY p.start_date) = 1
+            THEN e.description END AS about_employer
 FROM positions p
 JOIN employers e USING (employer_id)
 ORDER BY p.start_date;
 COMMENT ON VIEW employment_history IS 'Positions with the employer name, oldest first';
+COMMENT ON COLUMN employment_history.employer IS 'Company name';
+COMMENT ON COLUMN employment_history.title IS 'Job title; a promotion is a new row';
+COMMENT ON COLUMN employment_history.start_date IS 'Month precision, as on the resume';
+COMMENT ON COLUMN employment_history.end_date IS 'Month precision; NULL means current';
+COMMENT ON COLUMN employment_history.duration IS 'Time in the role; still counting for the current one';
+COMMENT ON COLUMN employment_history.location IS 'As on the resume';
+COMMENT ON COLUMN employment_history.about_employer IS 'What the company does, on the first role at each employer';
 
 CREATE VIEW current_position AS
 SELECT e.name AS employer, p.title, p.start_date, p.location
