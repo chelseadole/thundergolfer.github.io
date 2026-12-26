@@ -193,10 +193,8 @@ async function start() {
 function newSession() {
   psql = new Psql({ conn: client, write });
   psql.popt.termColumns = termColumns();
-  // Like a ~/.psqlrc containing "\pset format wrapped": long values wrap to the
-  // terminal width (in \x mode too) instead of scrolling sideways.
-  psql.popt.format = 'wrapped';
-  // Not psql: wrap at word boundaries without psql's "." wrap markers (print.js wordWrap).
+  // Not psql: when the wrapped format is used, break at word boundaries without
+  // psql's "." wrap markers. (Only the start-up query asks for wrapped.)
   psql.popt.wordWrap = true;
   write(psql.banner(), 'out');
   histIndex = psql.history.length;

@@ -1,0 +1,10 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless:'new'});
+const p = await b.newPage(); await p.setViewport({width:1440,height:900});
+await p.goto('http://localhost:4000/',{waitUntil:'networkidle2',timeout:120000});
+await p.waitForFunction(()=>document.getElementById('output').innerText.includes('RECORD 1'),{timeout:120000});
+await p.type('#command-input','select * from employment_history;'); await p.keyboard.press('Enter');
+await p.waitForFunction(()=>document.getElementById('output').innerText.includes('(8 rows)'),{timeout:30000});
+const t = await p.$eval('#output', e=>e.innerText);
+console.log(t.slice(t.indexOf('summary')-10, t.indexOf('summary')+260)); console.log(t.slice(t.lastIndexOf('select * from employment')));
+await b.close();
