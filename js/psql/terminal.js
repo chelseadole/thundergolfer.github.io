@@ -196,7 +196,12 @@ function newSession() {
   // psql's "." wrap markers. (Only the start-up query asks for wrapped.)
   psql.popt.wordWrap = true;
   // Phones: like a ~/.psqlrc with \\x auto, so wide results switch to records.
-  if (isPhone) psql.popt.expanded = 'auto';
+  if (isPhone) {
+    psql.popt.expanded = 'auto';
+    // Shorter prompt on phones, like a ~/.psqlrc with \\set PROMPT1/PROMPT2.
+    psql.setVariable('PROMPT1', 'cdole%R%x%# ');
+    psql.setVariable('PROMPT2', 'cdole%R%x%# ');
+  }
   write(psql.banner(), 'out');
   histIndex = psql.history.length;
   // Optional query to run on start, typed at the prompt like any other input.
