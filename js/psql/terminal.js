@@ -278,22 +278,9 @@ function onKey(e) {
   else if (e.key === 'ArrowDown') { e.preventDefault(); historyDown(); }
 }
 
-// Phones: a key row for Tab / history / Ctrl-C, and hint chips that run their command.
+// Phones: hint chips run their command when tapped.
 function setupTouch() {
   if (!isPhone) return;
-  const keys = document.getElementById('psql-keys');
-  if (keys) {
-    keys.hidden = false;
-    const actions = { tab: complete, up: historyUp, down: historyDown, ctrlc: cancelOrClear };
-    keys.addEventListener('pointerdown', (e) => {
-      const btn = e.target.closest('button[data-key]');
-      if (!btn) return;
-      e.preventDefault();               // keep focus (and the soft keyboard) in the input
-      if (!psql) return;
-      actions[btn.dataset.key]();
-      input.focus({ preventScroll: true });
-    });
-  }
   for (const chip of document.querySelectorAll('.psql-hints kbd[data-run]')) {
     chip.classList.add('psql-chip-run');
     chip.setAttribute('role', 'button');
