@@ -104,19 +104,52 @@ function complete() {
 // unchanged, so the terminal still shows exactly what psql printed.
 const LINK_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|https?:\/\/[^\s|"'<>{},]+|\b(?:[A-Za-z0-9-]+\.)+(?:com|org|net|io|dev|us|eu|fm|co|edu|be)(?:\/[^\s|"'<>{},]*)?/g;
 
+// A value wrapped onto several lines is still one link: when a URL runs to the right edge, the
+// next line's first word continues it, and every fragment links to the whole address.
+function findLinks(text) {
+  const links = [];
+  let from = 0;
+  for (const m of text.matchAll(LINK_RE)) {
+    if (m.index < from) continue;
+    const frags = [[m.index, m.index + m[0].length]];
+    let end = m.index + m[0].length;
+    for (;;) {
+      const eol = text.indexOf('\n', end);
+      const lineStart = text.lastIndexOf('\n', end - 1) + 1;
+      const lineEnd = eol < 0 ? text.length : eol;
+      if (!/^ ?$/.test(text.slice(end, lineEnd)) || lineEnd - lineStart < renderedCols - 1 || eol < 0) break;
+      const next = /^ +([^\s|"'<>{},]+)/.exec(text.slice(eol + 1, text.indexOf('\n', eol + 1) < 0 ? undefined : text.indexOf('\n', eol + 1)));
+      if (!next) break;
+      const start = eol + 1 + next[0].length - next[1].length;
+      frags.push([start, start + next[1].length]);
+      end = start + next[1].length;
+    }
+    // Trailing punctuation is not part of the address.
+    const last = frags[frags.length - 1];
+    const trail = /[.;:)]+$/.exec(text.slice(last[0], last[1]));
+    if (trail) last[1] -= trail[0].length;
+    if (last[1] <= last[0]) frags.pop();
+    from = frags[frags.length - 1][1];
+    links.push({ frags, url: frags.map(([x, y]) => text.slice(x, y)).join('') });
+  }
+  return links;
+}
+
 function appendText(el, text) {
   let last = 0;
-  for (const m of text.matchAll(LINK_RE)) {
-    let url = m[0].replace(/[.;:)]+$/, '');
-    if (m.index > last) el.append(text.slice(last, m.index));
-    const a = document.createElement('a');
-    a.className = 'terminal-link';
-    a.href = /^https?:\/\//.test(url) ? url : url.includes('@') && !url.includes('/') ? 'mailto:' + url : 'https://' + url;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
-    a.textContent = url;
-    el.append(a);
-    last = m.index + url.length;
+  for (const { frags, url } of findLinks(text)) {
+    const href = /^https?:\/\//.test(url) ? url : url.includes('@') && !url.includes('/') ? 'mailto:' + url : 'https://' + url;
+    for (const [x, y] of frags) {
+      if (x > last) el.append(text.slice(last, x));
+      const a = document.createElement('a');
+      a.className = 'terminal-link';
+      a.href = href;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = text.slice(x, y);
+      el.append(a);
+      last = y;
+    }
   }
   if (last < text.length) el.append(text.slice(last));
 }
