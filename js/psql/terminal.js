@@ -199,6 +199,7 @@ function newSession() {
     psql.popt.expanded = 'auto';
     // ...and \\pset format wrapped, so long values wrap to the screen instead of running off it.
     psql.popt.format = 'wrapped';
+    psql.popt.border = 0;
     // Shorter prompt on phones, like a ~/.psqlrc with \\set PROMPT1/PROMPT2.
     psql.setVariable('PROMPT1', 'cdole%R%x%# ');
     psql.setVariable('PROMPT2', 'cdole%R%x%# ');
