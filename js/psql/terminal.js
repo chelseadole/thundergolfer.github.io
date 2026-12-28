@@ -164,7 +164,9 @@ function termColumns() {
   probe.remove();
   const cs = getComputedStyle(body);
   const inner = body.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-  return Math.max(20, Math.floor(inner / cw));
+  // Phones: keep 2 columns of slack so rounding or a late font swap never pushes a line past the edge,
+  // where CSS would re-wrap it from the left margin.
+  return Math.max(20, Math.floor(inner / cw) - (isPhone ? 2 : 0));
 }
 
 function showPrompt() {
@@ -181,6 +183,8 @@ async function start() {
   try {
     client = new PsqlWorkerClient({ workerUrl: new URL('./worker.js', import.meta.url) });
     await client.start({ seedUrl: SEED_URL });
+    // Measure columns with the final font, not the fallback it swaps from.
+    try { await document.fonts.ready; } catch {}
     newSession();
     loadCompletions().catch(() => {});
   } catch {
@@ -190,6 +194,7 @@ async function start() {
 
 function newSession() {
   psql = new Psql({ conn: client, write });
+  log = [];
   psql.popt.termColumns = termColumns();
   // Not psql: when the wrapped format is used, break at word boundaries without
   // psql's "." wrap markers. (Only the start-up query asks for wrapped.)
@@ -209,7 +214,7 @@ function newSession() {
   const preload = (isPhone && body.dataset.preloadPhone) || body.dataset.preload;
   if (preload) {
     echo(psql.prompt(), preload);
-    run(preload);
+    run(preload, false);
   } else {
     showPrompt();
   }
@@ -221,10 +226,15 @@ function exited() {
   showPrompt();
 }
 
-function run(line) {
+// Lines the visitor has run this session, so results can be re-rendered when the window width changes.
+let log = [];
+let renderedCols = 0;
+
+function run(line, record = true) {
+  if (record) log.push(line);
   inputLine.style.display = 'none';
   queue = queue.then(async () => {
-    psql.popt.termColumns = termColumns();
+    psql.popt.termColumns = renderedCols = termColumns();
     await psql.feedLine(line);
     histIndex = psql.history.length;
     if (psql.terminated) exited(); else showPrompt();
@@ -232,6 +242,31 @@ function run(line) {
 }
 
 const isPhone = matchMedia('(max-width: 40em), (pointer: coarse)').matches;
+
+// Results are laid out for the width they ran at, and the browser re-wraps them from the left margin
+// when the window narrows. So when the width changes, start over and replay the session at the new width.
+let resizeTimer;
+function rerenderOnResize() {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    if (!psql || psql.busy || inputLine.style.display === 'none' || termColumns() === renderedCols) return;
+    const saved = log, draft = input.value;
+    output.textContent = '';
+    newSession();
+    queue = queue.then(async () => {
+      inputLine.style.display = 'none';
+      for (const line of saved) {
+        if (psql.terminated) break;
+        echo(psql.prompt(), line);
+        psql.popt.termColumns = renderedCols = termColumns();
+        await psql.feedLine(line);
+      }
+      log = saved;
+      histIndex = psql.history.length;
+      if (psql.terminated) exited(); else { showPrompt(); input.value = draft; }
+    });
+  }, 250);
+}
 
 function cancelOrClear() {
   if (psql.busy) { psql.interrupt(); return; }
@@ -308,6 +343,7 @@ function init() {
   inputLine.style.display = 'none';
   input.addEventListener('keydown', onKey);
   setupTouch();
+  window.addEventListener('resize', rerenderOnResize);
   body.addEventListener('click', () => {
     if (!window.getSelection().toString()) { start(); input.focus({ preventScroll: true }); }
   });
