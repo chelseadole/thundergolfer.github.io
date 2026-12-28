@@ -39,7 +39,7 @@
 .psql-dbname { color: var(--psql-fg); }
 
 .psql-body {
-  height: clamp(22rem, calc(100vh - 27rem), 52rem); overflow: auto; padding: 12px 14px; cursor: text; position: relative;
+  height: clamp(24.75rem, calc(100vh - 24.25rem), 54.75rem); overflow: auto; padding: 12px 14px; cursor: text; position: relative;
   -webkit-overflow-scrolling: touch;
 }
 .psql-body #output, .psql-body .input-line { white-space: pre; }
