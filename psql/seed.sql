@@ -28,21 +28,20 @@ CREATE TABLE about (
   about_id   integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   first_name text NOT NULL,
   last_name  text NOT NULL,
-  title      text NOT NULL,
+  position   text NOT NULL,
+  employer   text NOT NULL,
   location   text NOT NULL,
-  email      text NOT NULL,
   github     url,
   linkedin   url,
-  website    url,
   summary    text NOT NULL
 );
 COMMENT ON TABLE about IS 'Who this database is about (one row)';
 COMMENT ON COLUMN about.summary IS 'Drawn from the resume and the About page';
 
 -- about.md and resume.pdf.
-INSERT INTO about (first_name, last_name, title, location, email, github, linkedin, website, summary) VALUES
-  ('Chelsea', 'Dole', 'Postgres Platform Lead at Citadel', 'New York City', 'chelseadole@gmail.com',
-   'github.com/chelseadole', 'linkedin.com/in/chelsea-dole', 'chelseadole.com',
+INSERT INTO about (first_name, last_name, position, employer, location, github, linkedin, summary) VALUES
+  ('Chelsea', 'Dole', 'Postgres Platform Lead', 'Citadel', 'New York City',
+   'github.com/chelseadole', 'linkedin.com/in/chelsea-dole',
    'Postgres Platform Lead at Citadel, specializing in database infrastructure, platform engineering and running '
    'Postgres at scale: partitioning, sharding, upgrades, containerization, and performance. Previously a database '
    'infrastructure and backend engineer in the startup world, most recently at Brex and Coffee Meets Bagel. '
@@ -210,7 +209,7 @@ INSERT INTO podcast_episodes (podcast, episode_number, title, aired_on, hosts, c
 -------------------------------------------------------------------------------
 
 CREATE VIEW about_brief AS
-SELECT about_id, first_name, last_name, title, location, email, github, linkedin, website,
+SELECT about_id, first_name, last_name, position, employer, location, github, linkedin,
        'Postgres Platform Lead at Citadel, specializing in database infrastructure and running Postgres '
        'at scale. Frequent conference speaker and organizer for Postgres Summit US.'::text AS summary
 FROM about;
