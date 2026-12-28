@@ -197,6 +197,8 @@ function newSession() {
   // Phones: like a ~/.psqlrc with \\x auto, so wide results switch to records.
   if (isPhone) {
     psql.popt.expanded = 'auto';
+    // ...and \\pset format wrapped, so long values wrap to the screen instead of running off it.
+    psql.popt.format = 'wrapped';
     // Shorter prompt on phones, like a ~/.psqlrc with \\set PROMPT1/PROMPT2.
     psql.setVariable('PROMPT1', 'cdole%R%x%# ');
     psql.setVariable('PROMPT2', 'cdole%R%x%# ');
