@@ -25,7 +25,6 @@ COMMENT ON TYPE talk_format IS 'Format of a talk';
 -------------------------------------------------------------------------------
 
 CREATE TABLE about (
-  about_id   integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   first_name text NOT NULL,
   last_name  text NOT NULL,
   position   text NOT NULL,
@@ -44,9 +43,8 @@ INSERT INTO about (first_name, last_name, position, employer, location, github, 
    'github.com/chelseadole', 'linkedin.com/in/chelsea-dole',
    'Postgres Platform Lead at Citadel, specializing in database infrastructure, platform engineering and running '
    'Postgres at scale: partitioning, sharding, upgrades, containerization, and performance. Previously a database '
-   'infrastructure and backend engineer in the startup world, most recently at Brex and Coffee Meets Bagel. '
-   'Active in the Postgres open source community as a frequent conference speaker, and an organizer for '
-   'Postgres Summit US.');
+   'infrastructure and backend engineer at startups, most recently Brex and Coffee Meets Bagel. Active in the '
+   'Postgres open source community as a frequent speaker and organizer for Postgres Summit US.');
 
 -------------------------------------------------------------------------------
 -- Work history
@@ -209,7 +207,7 @@ INSERT INTO podcast_episodes (podcast, episode_number, title, aired_on, hosts, c
 -------------------------------------------------------------------------------
 
 CREATE VIEW about_brief AS
-SELECT about_id, first_name, last_name, position, employer, location, github, linkedin,
+SELECT first_name, last_name, position, employer, location, github, linkedin,
        'Postgres Platform Lead at Citadel, specializing in database infrastructure and running Postgres '
        'at scale. Frequent conference speaker and organizer for Postgres Summit US.'::text AS summary
 FROM about;
