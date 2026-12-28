@@ -1063,7 +1063,7 @@ function printAlignedVertical(cont, out) {
       }
 
       if (border > 0) {
-        if (offset) out.push(format.midvrule_wrap);
+        if (offset) out.push(opt.wordWrap ? ' ' : format.midvrule_wrap);  // site-only: no | on wrapped continuation lines
         else if (dline === 0) out.push(dformat.midvrule);
         else out.push(format.midvrule_nl);
       }
