@@ -178,7 +178,6 @@ function showPrompt() {
 async function start() {
   if (started) return;
   started = true;
-  note('Starting PostgreSQL in your browser (PGlite)...\n');
   try {
     client = new PsqlWorkerClient({ workerUrl: new URL('./worker.js', import.meta.url) });
     await client.start({ seedUrl: SEED_URL });
